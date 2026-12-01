@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../common/form_draft_guard.dart';
 import 'zella_form_dialog.dart';
 import '../common/zella_toast.dart';
 
@@ -31,11 +32,25 @@ class QuantitySelectionDialog extends StatefulWidget {
       _QuantitySelectionDialogState();
 }
 
-class _QuantitySelectionDialogState extends State<QuantitySelectionDialog> {
+class _QuantitySelectionDialogState extends State<QuantitySelectionDialog>
+    with FormDraftGuard<QuantitySelectionDialog> {
   final _form = GlobalKey<FormState>();
   final _reason = TextEditingController();
   late final Map<int, TextEditingController> _counts;
   bool _saving = false;
+
+  @override
+  List<Object?> get draftValues => [
+    _reason.text,
+    for (final count in _counts.values) count.text,
+  ];
+
+  @override
+  bool get draftBusy => _saving;
+
+  @override
+  void leaveDraft() => Navigator.of(context).pop();
+
   @override
   void initState() {
     super.initState();
@@ -45,6 +60,7 @@ class _QuantitySelectionDialogState extends State<QuantitySelectionDialog> {
           text: widget.requireAll ? '${c.maximum}' : '0',
         ),
     };
+    captureDraft();
   }
 
   @override
@@ -84,48 +100,50 @@ class _QuantitySelectionDialogState extends State<QuantitySelectionDialog> {
   }
 
   @override
-  Widget build(BuildContext context) => ZellaFormDialog(
-    title: widget.title,
-    width: MediaQuery.sizeOf(context).width * 2 / 3,
-    height: MediaQuery.sizeOf(context).height * .8,
-    isLoading: _saving,
-    onCancel: () => Navigator.pop(context),
-    onConfirm: _save,
-    content: Form(
-      key: _form,
-      child: ListView(
-        children: [
-          Text(widget.description),
-          const SizedBox(height: 16),
-          for (final c in widget.choices)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 16),
-              child: TextFormField(
-                controller: _counts[c.id],
-                readOnly: _saving || widget.requireAll,
-                keyboardType: TextInputType.number,
-                decoration: InputDecoration(
-                  labelText: c.label,
-                  helperText: 'Có thể trả tối đa: ${c.maximum}',
+  Widget build(BuildContext context) => guardRoute(
+    ZellaFormDialog(
+      title: widget.title,
+      width: MediaQuery.sizeOf(context).width * 2 / 3,
+      height: MediaQuery.sizeOf(context).height * .8,
+      isLoading: _saving,
+      onCancel: requestClose,
+      onConfirm: _save,
+      content: Form(
+        key: _form,
+        child: ListView(
+          children: [
+            Text(widget.description),
+            const SizedBox(height: 16),
+            for (final c in widget.choices)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 16),
+                child: TextFormField(
+                  controller: _counts[c.id],
+                  readOnly: _saving || widget.requireAll,
+                  keyboardType: TextInputType.number,
+                  decoration: InputDecoration(
+                    labelText: c.label,
+                    helperText: 'Có thể trả tối đa: ${c.maximum}',
+                  ),
+                  validator: (v) {
+                    final n = int.tryParse(v ?? '');
+                    return n == null || n < 0 || n > c.maximum
+                        ? 'Số lượng phải từ 0 đến ${c.maximum}'
+                        : null;
+                  },
                 ),
-                validator: (v) {
-                  final n = int.tryParse(v ?? '');
-                  return n == null || n < 0 || n > c.maximum
-                      ? 'Số lượng phải từ 0 đến ${c.maximum}'
-                      : null;
-                },
               ),
+            TextFormField(
+              controller: _reason,
+              maxLength: 500,
+              readOnly: _saving,
+              decoration: const InputDecoration(labelText: 'Lý do *'),
+              maxLines: 3,
+              validator: (v) =>
+                  v == null || v.trim().isEmpty ? 'Vui lòng nhập lý do' : null,
             ),
-          TextFormField(
-            controller: _reason,
-            maxLength: 500,
-            readOnly: _saving,
-            decoration: const InputDecoration(labelText: 'Lý do *'),
-            maxLines: 3,
-            validator: (v) =>
-                v == null || v.trim().isEmpty ? 'Vui lòng nhập lý do' : null,
-          ),
-        ],
+          ],
+        ),
       ),
     ),
   );

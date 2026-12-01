@@ -52,12 +52,10 @@ final List<NavGroup> navGroups = [
     NavItem('Bài viết', Symbols.article, '/posts'),
     NavItem('Danh mục bài viết', Symbols.folder_open, '/post-categories'),
   ]),
-  NavGroup('CÀI ĐẶT', [
-    NavItem('Gợi ý mua kèm', Symbols.shopping_bag, '/bought-together'),
-  ]),
 ];
 
 class AppLayout extends StatefulWidget {
+  final Future<bool> Function()? onBeforeLogout;
   final Widget child;
   final String currentRoute;
   final void Function(String, [Map<String, dynamic>?]) onNavigate;
@@ -67,6 +65,7 @@ class AppLayout extends StatefulWidget {
     required this.child,
     required this.currentRoute,
     required this.onNavigate,
+    this.onBeforeLogout,
   });
 
   @override
@@ -125,8 +124,11 @@ class _AppLayoutState extends State<AppLayout> {
                       onPressed: () => widget.onNavigate(item.route),
                       style: IconButton.styleFrom(
                         backgroundColor: _isActive(item)
-                            ? AppTheme.primary.withValues(alpha: 0.06)
+                            ? AppTheme.selection
                             : Colors.transparent,
+                        hoverColor: AppTheme.primary.withValues(alpha: 0.08),
+                        focusColor: AppTheme.primary.withValues(alpha: 0.12),
+                        enabledMouseCursor: SystemMouseCursors.click,
                         foregroundColor: _isActive(item)
                             ? AppTheme.primary
                             : AppTheme.textSecondary,
@@ -148,26 +150,31 @@ class _AppLayoutState extends State<AppLayout> {
 
   @override
   Widget build(BuildContext context) {
+    final narrow =
+        MediaQuery.sizeOf(context).width < AppLayoutMetrics.compactNavigation;
+    final sidebarOpen = _sidebarOpen && !narrow;
     return Scaffold(
       body: Row(
         children: [
           // Sidebar
           AnimatedContainer(
-            duration: AppAnimations.normal,
-            curve: Curves.easeInOutCubic,
-            width: _sidebarOpen ? 260 : 64,
+            duration: narrow || MediaQuery.disableAnimationsOf(context)
+                ? Duration.zero
+                : AppAnimations.fast,
+            curve: const Cubic(0.23, 1, 0.32, 1),
+            width: sidebarOpen ? 260 : 64,
             clipBehavior: Clip.hardEdge,
             decoration: const BoxDecoration(color: AppTheme.surface),
-            child: !_sidebarOpen
+            child: !sidebarOpen
                 ? _compactSidebar()
                 : OverflowBox(
                     alignment: Alignment.centerLeft,
                     minWidth: 260,
                     maxWidth: 260,
                     child: ExcludeFocus(
-                      excluding: !_sidebarOpen,
+                      excluding: !sidebarOpen,
                       child: ExcludeSemantics(
-                        excluding: !_sidebarOpen,
+                        excluding: !sidebarOpen,
                         child: Column(
                           children: [
                             // Logo
@@ -177,12 +184,11 @@ class _AppLayoutState extends State<AppLayout> {
                                 horizontal: 24,
                               ),
                               alignment: Alignment.centerLeft,
-                              child: const Text(
+                              child: Text(
                                 'ZELLA.',
-                                style: TextStyle(
+                                style: AppTheme.headingFont.style(
                                   fontSize: 24,
                                   fontWeight: FontWeight.w900,
-                                  letterSpacing: -1,
                                   color: AppTheme.primary,
                                 ),
                               ),
@@ -211,7 +217,7 @@ class _AppLayoutState extends State<AppLayout> {
                                           style: const TextStyle(
                                             fontSize: 11,
                                             fontWeight: FontWeight.bold,
-                                            color: AppTheme.textMuted,
+                                            color: AppTheme.textSecondary,
                                             letterSpacing: 1.5,
                                           ),
                                         ),
@@ -223,56 +229,57 @@ class _AppLayoutState extends State<AppLayout> {
                                             horizontal: 16,
                                             vertical: 2,
                                           ),
-                                          child: InkWell(
-                                            onTap: () =>
-                                                widget.onNavigate(item.route),
+                                          child: Material(
+                                            color: isActive
+                                                ? AppTheme.selection
+                                                : Colors.transparent,
                                             borderRadius: BorderRadius.circular(
-                                              10,
+                                              12,
                                             ),
-                                            child: AnimatedContainer(
-                                              duration: AppAnimations.fast,
-                                              padding:
-                                                  const EdgeInsets.symmetric(
-                                                    horizontal: 16,
-                                                    vertical: 12,
-                                                  ),
-                                              decoration: BoxDecoration(
-                                                color: isActive
-                                                    ? AppTheme.primary
-                                                          .withValues(
-                                                            alpha: 0.06,
-                                                          )
-                                                    : Colors.transparent,
-                                                borderRadius:
-                                                    BorderRadius.circular(12),
-                                              ),
-                                              child: Row(
-                                                children: [
-                                                  Icon(
-                                                    item.icon,
-                                                    size: 20,
-                                                    color: isActive
-                                                        ? AppTheme.primary
-                                                        : AppTheme
-                                                              .textSecondary,
-                                                  ),
-                                                  const SizedBox(width: 14),
-                                                  Expanded(
-                                                    child: Text(
-                                                      item.title,
-                                                      style: TextStyle(
-                                                        fontSize: 14,
-                                                        fontWeight: isActive
-                                                            ? FontWeight.w600
-                                                            : FontWeight.w500,
-                                                        color: isActive
-                                                            ? AppTheme.primary
-                                                            : AppTheme
-                                                                  .textSecondary,
+                                            clipBehavior: Clip.antiAlias,
+                                            child: InkWell(
+                                              onTap: () =>
+                                                  widget.onNavigate(item.route),
+                                              mouseCursor:
+                                                  SystemMouseCursors.click,
+                                              hoverColor: AppTheme.primary
+                                                  .withValues(alpha: 0.04),
+                                              focusColor: AppTheme.primary
+                                                  .withValues(alpha: 0.10),
+                                              child: Padding(
+                                                padding:
+                                                    const EdgeInsets.symmetric(
+                                                      horizontal: 16,
+                                                      vertical: 12,
+                                                    ),
+                                                child: Row(
+                                                  children: [
+                                                    Icon(
+                                                      item.icon,
+                                                      size: 20,
+                                                      color: isActive
+                                                          ? AppTheme.primary
+                                                          : AppTheme
+                                                                .textSecondary,
+                                                    ),
+                                                    const SizedBox(width: 14),
+                                                    Expanded(
+                                                      child: Text(
+                                                        item.title,
+                                                        style: TextStyle(
+                                                          fontSize: 14,
+                                                          fontWeight: isActive
+                                                              ? FontWeight.w600
+                                                              : FontWeight.w500,
+                                                          color: isActive
+                                                              ? AppTheme.primary
+                                                              : AppTheme
+                                                                    .textSecondary,
+                                                        ),
                                                       ),
                                                     ),
-                                                  ),
-                                                ],
+                                                  ],
+                                                ),
                                               ),
                                             ),
                                           ),
@@ -296,7 +303,7 @@ class _AppLayoutState extends State<AppLayout> {
                 top: 8,
                 right: 8,
                 bottom: 8,
-                left: _sidebarOpen ? 0 : 8,
+                left: sidebarOpen ? 0 : 8,
               ),
               clipBehavior: Clip.antiAlias,
               decoration: BoxDecoration(
@@ -321,8 +328,10 @@ class _AppLayoutState extends State<AppLayout> {
                       children: [
                         // Collapse Button
                         InkWell(
-                          onTap: () =>
-                              setState(() => _sidebarOpen = !_sidebarOpen),
+                          onTap: narrow
+                              ? null
+                              : () =>
+                                    setState(() => _sidebarOpen = !sidebarOpen),
                           borderRadius: BorderRadius.circular(12),
                           child: Container(
                             width: 36,
@@ -333,11 +342,13 @@ class _AppLayoutState extends State<AppLayout> {
                               border: Border.all(color: AppTheme.borderLight),
                             ),
                             child: Tooltip(
-                              message: _sidebarOpen
+                              message: narrow
+                                  ? 'Menu thu gọn để tăng diện tích'
+                                  : sidebarOpen
                                   ? 'Thu gọn sidebar'
                                   : 'Mở sidebar',
                               child: Icon(
-                                _sidebarOpen
+                                sidebarOpen
                                     ? Symbols.left_panel_close
                                     : Symbols.left_panel_open,
                                 size: 20,
@@ -372,7 +383,12 @@ class _AppLayoutState extends State<AppLayout> {
                                       if (!context.mounted) return;
                                       Navigator.of(context)
                                           .popUntil((route) => route.isFirst);
-                                      widget.onNavigate(RoleAccess.home(role));
+                                      widget.onNavigate(
+                                        RoleAccess.home(
+                                          role,
+                                          auth.user?.permissions,
+                                        ),
+                                      );
                                     } catch (error) {
                                       if (context.mounted) {
                                         ZellaToast.show(
@@ -429,6 +445,11 @@ class _AppLayoutState extends State<AppLayout> {
                                   return;
                                 }
                                 if (value == 'logout') {
+                                  final beforeLogout = widget.onBeforeLogout;
+                                  if (beforeLogout != null &&
+                                      !await beforeLogout())
+                                    return;
+                                  if (!context.mounted) return;
                                   await context.read<AuthProvider>().logout();
                                   if (!context.mounted) return;
                                   Navigator.of(context)

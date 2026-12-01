@@ -141,7 +141,7 @@ class _CampaignManagementScreenState extends State<CampaignManagementScreen> {
                     onChanged: p.setFilter,
                   ),
                 ),
-                const SizedBox(height: 24),
+                const SizedBox(height: 12),
                 LayoutBuilder(
                   builder: (context, c) => SingleChildScrollView(
                     scrollDirection: Axis.horizontal,
@@ -156,8 +156,12 @@ class _CampaignManagementScreenState extends State<CampaignManagementScreen> {
                         ),
                         child: Column(
                           children: [
-                            Padding(
-                              padding: const EdgeInsets.all(20),
+                            Container(
+                              color: AppTheme.surface,
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 20,
+                                vertical: 12,
+                              ),
                               child: Row(
                                 children: [
                                   Container(
@@ -184,20 +188,21 @@ class _CampaignManagementScreenState extends State<CampaignManagementScreen> {
                                     ),
                                   ),
                                   for (final h in [
-                                    'CHƯƠNG TRÌNH',
-                                    'MỨC GIẢM',
+                                    'Chương trình',
+                                    'Mức giảm',
                                     voucher
-                                        ? 'ĐIỀU KIỆN / LƯỢT DÙNG'
-                                        : 'SẢN PHẨM',
-                                    'THỜI GIAN',
-                                    'TRẠNG THÁI',
+                                        ? 'Điều kiện / lượt dùng'
+                                        : 'Sản phẩm',
+                                    'Thời gian',
+                                    'Trạng thái',
                                   ])
                                     Expanded(
-                                      flex: h == 'CHƯƠNG TRÌNH' ? 2 : 1,
+                                      flex: h == 'Chương trình' ? 2 : 1,
                                       child: Text(
                                         h,
                                         style: const TextStyle(
                                           fontSize: 12,
+                                          fontWeight: FontWeight.w600,
                                           color: AppTheme.textSecondary,
                                         ),
                                       ),

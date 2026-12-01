@@ -7,6 +7,9 @@ import 'package:flutter_quill/flutter_quill.dart' as quill;
 import 'package:intl/intl.dart';
 import 'package:material_symbols_icons/symbols.dart';
 
+import '../../widgets/common/form_draft_guard.dart';
+import '../../widgets/common/searchable_select_field.dart';
+
 import '../../core/network/api_client.dart';
 import '../../theme/app_theme.dart';
 import 'post_rich_content.dart';
@@ -32,10 +35,11 @@ class PostFormScreen extends StatefulWidget {
     required this.onClose,
   });
   @override
-  State<PostFormScreen> createState() => _PostFormScreenState();
+  State<PostFormScreen> createState() => PostFormScreenState();
 }
 
-class _PostFormScreenState extends State<PostFormScreen> {
+class PostFormScreenState extends State<PostFormScreen>
+    with FormDraftGuard<PostFormScreen> {
   final _form = GlobalKey<FormState>();
   late final Map<String, TextEditingController> _fields;
   late final quill.QuillController _content;
@@ -46,6 +50,21 @@ class _PostFormScreenState extends State<PostFormScreen> {
   String? _coverName;
   bool _saving = false;
   String? _error;
+  @override
+  List<Object?> get draftValues => [
+    for (final field in _fields.values) field.text,
+    encodePostDocument(_content.document),
+    _status,
+    _categoryId,
+    _coverBytes,
+  ];
+
+  @override
+  bool get draftBusy => _saving || _uploadingInline;
+
+  @override
+  void leaveDraft() => widget.onClose();
+
   @override
   void initState() {
     super.initState();
@@ -64,6 +83,7 @@ class _PostFormScreenState extends State<PostFormScreen> {
     );
     _status = widget.post?['status'] ?? 'DRAFT';
     _categoryId = widget.post?['categoryId'];
+    captureDraft();
   }
 
   @override
@@ -347,7 +367,10 @@ class _PostFormScreenState extends State<PostFormScreen> {
       } else {
         await ApiClient().put('/admin/posts/${widget.post!['id']}', data: data);
       }
-      if (mounted) widget.onClose();
+      if (mounted) {
+        _saving = false;
+        widget.onClose();
+      }
     } catch (e) {
       if (mounted) {
         setState(() {
@@ -447,9 +470,8 @@ class _PostFormScreenState extends State<PostFormScreen> {
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
       _section('Xuất bản', [
-        DropdownButtonFormField<int>(
+        SearchableSelectField<int>(
           initialValue: _categoryId,
-          isExpanded: true,
           decoration: _input('Danh mục *'),
           items: widget.categories
               .map(
@@ -466,9 +488,8 @@ class _PostFormScreenState extends State<PostFormScreen> {
           validator: (v) => v == null ? 'Chọn danh mục' : null,
         ),
         const SizedBox(height: 20),
-        DropdownButtonFormField<String>(
+        SearchableSelectField<String>(
           initialValue: _status,
-          isExpanded: true,
           decoration: _input('Trạng thái'),
           items: postStatuses.entries
               .map((e) => DropdownMenuItem(value: e.key, child: Text(e.value)))
@@ -567,7 +588,7 @@ class _PostFormScreenState extends State<PostFormScreen> {
                     children: [
                       IconButton(
                         tooltip: 'Về danh sách bài viết',
-                        onPressed: busy ? null : widget.onClose,
+                        onPressed: busy ? null : requestClose,
                         icon: const Icon(Symbols.arrow_back, size: 20),
                       ),
                       const SizedBox(width: 8),
@@ -613,7 +634,7 @@ class _PostFormScreenState extends State<PostFormScreen> {
                     runSpacing: 12,
                     children: [
                       TextButton(
-                        onPressed: busy ? null : widget.onClose,
+                        onPressed: busy ? null : requestClose,
                         child: const Text('Hủy'),
                       ),
                       OutlinedButton.icon(

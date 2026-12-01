@@ -21,9 +21,10 @@ class _LoginScreenState extends State<LoginScreen> {
   bool _obscurePassword = true;
 
   Future<void> _login() async {
+    final authProvider = context.read<AuthProvider>();
+    if (authProvider.isLoading) return;
     if (_formKey.currentState!.validate()) {
       FocusScope.of(context).unfocus(); // Ẩn bàn phím
-      final authProvider = Provider.of<AuthProvider>(context, listen: false);
 
       final success = await authProvider.login(
         _emailController.text,
@@ -110,6 +111,8 @@ class _LoginScreenState extends State<LoginScreen> {
                   const SizedBox(height: 8),
                   TextFormField(
                     controller: _emailController,
+                    keyboardType: TextInputType.emailAddress,
+                    textInputAction: TextInputAction.next,
                     decoration: InputDecoration(
                       hintText: 'Nhập email của bạn',
                       hintStyle: const TextStyle(color: AppTheme.textMuted),
@@ -180,6 +183,8 @@ class _LoginScreenState extends State<LoginScreen> {
                   TextFormField(
                     controller: _passwordController,
                     obscureText: _obscurePassword,
+                    textInputAction: TextInputAction.done,
+                    onFieldSubmitted: (_) => _login(),
                     decoration: InputDecoration(
                       hintText: 'Nhập mật khẩu',
                       hintStyle: const TextStyle(color: AppTheme.textMuted),
@@ -189,6 +194,9 @@ class _LoginScreenState extends State<LoginScreen> {
                         size: 20,
                       ),
                       suffixIcon: IconButton(
+                        tooltip: _obscurePassword
+                            ? 'Hiện mật khẩu'
+                            : 'Ẩn mật khẩu',
                         icon: Icon(
                           _obscurePassword
                               ? Symbols.visibility_off

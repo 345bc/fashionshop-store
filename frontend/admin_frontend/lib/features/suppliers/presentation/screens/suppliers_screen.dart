@@ -90,7 +90,7 @@ class _SuppliersScreenState extends State<SuppliersScreen> {
                 onActionPressed: () =>
                     MainScreen.of(context).navigate('/suppliers/form'),
               ),
-              const SizedBox(height: 32),
+              const SizedBox(height: 24),
               FeatureToolbar(
                 searchHint: 'Tìm theo tên, mã, người liên hệ, email hoặc SĐT',
                 onSearchChanged: context.read<SuppliersProvider>().setQuery,
@@ -123,7 +123,7 @@ class _SuppliersScreenState extends State<SuppliersScreen> {
                   ],
                 ),
               ),
-              const SizedBox(height: 24),
+              const SizedBox(height: 12),
               Container(
                 decoration: BoxDecoration(
                   color: Colors.white,
@@ -152,10 +152,11 @@ class _SuppliersScreenState extends State<SuppliersScreen> {
                     }
                     return Column(
                       children: [
-                        Padding(
+                        Container(
+                          color: AppTheme.surface,
                           padding: const EdgeInsets.symmetric(
                             horizontal: 28,
-                            vertical: 20,
+                            vertical: 12,
                           ),
                           child: Row(
                             children: [
@@ -180,13 +181,13 @@ class _SuppliersScreenState extends State<SuppliersScreen> {
                                   },
                                 ),
                               ),
-                              Expanded(flex: 3, child: _header('NHÀ CUNG CẤP')),
-                              Expanded(flex: 2, child: _header('LIÊN HỆ')),
+                              Expanded(flex: 3, child: _header('Nhà cung cấp')),
+                              Expanded(flex: 2, child: _header('Liên hệ')),
                               Expanded(
                                 flex: 2,
-                                child: _header('SỐ ĐIỆN THOẠI'),
+                                child: _header('Số điện thoại'),
                               ),
-                              Expanded(flex: 2, child: _header('TRẠNG THÁI')),
+                              Expanded(flex: 2, child: _header('Trạng thái')),
                               const SizedBox(width: 48),
                             ],
                           ),
@@ -459,7 +460,10 @@ class _SuppliersScreenState extends State<SuppliersScreen> {
                   label: 'Chỉnh sửa',
                   icon: Symbols.edit,
                 ),
-                if (context.read<AuthProvider>().hasRole('ADMIN'))
+                if (context.watch<AuthProvider>().hasPermission(
+                  'SUPPLIER_DELETE',
+                  legacy: context.watch<AuthProvider>().hasRole('ADMIN'),
+                ))
                   const ActionMenuItem(
                     value: 'delete',
                     label: 'Xóa',

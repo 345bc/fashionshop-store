@@ -40,11 +40,14 @@ class _OrdersScreenState extends State<OrdersScreen> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           FeatureHeader(
-            showAction: [
-              'SUPERADMIN',
-              'WAREHOUSE',
-              'CUSTOMER_SUPPORT',
-            ].contains(context.watch<AuthProvider>().user?.activeRole),
+            showAction: context.watch<AuthProvider>().hasPermission(
+              'ORDER_RETURN_VIEW',
+              legacy: [
+                'ADMIN',
+                'WAREHOUSE',
+                'CUSTOMER_SUPPORT',
+              ].contains(context.watch<AuthProvider>().user?.activeRole),
+            ),
             title: 'Đơn hàng',
             subtitle: 'Quản lý đơn bán, giữ hàng, xuất kho và trả hàng',
             actionLabel: 'Quản lý hoàn hàng',
@@ -78,15 +81,15 @@ class _OrdersScreenState extends State<OrdersScreen> {
               ],
             ),
           ),
-          const SizedBox(height: 24),
+          const SizedBox(height: 12),
           WarehouseTable(
             flexes: const [3, 2, 2, 1, 1],
             headers: const [
-              'ĐƠN HÀNG',
-              'NGÀY TẠO',
-              'KHÁCH HÀNG',
-              'TỔNG TIỀN',
-              'TRẠNG THÁI',
+              'Đơn hàng',
+              'Ngày tạo',
+              'Khách hàng',
+              'Tổng tiền',
+              'Trạng thái',
             ],
             rows: p.pageItems.map(_row).toList(),
             loading: p.isLoading,
@@ -148,8 +151,8 @@ class _OrdersScreenState extends State<OrdersScreen> {
                   order.customerName.trim().isNotEmpty
                       ? order.customerName
                       : (order.recipientName.trim().isNotEmpty
-                          ? order.recipientName
-                          : '—'),
+                            ? order.recipientName
+                            : '—'),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(fontWeight: FontWeight.w500),
@@ -217,6 +220,4 @@ class _OrdersScreenState extends State<OrdersScreen> {
         return AppTheme.textSecondary;
     }
   }
-
-
 }

@@ -1,11 +1,13 @@
 import '../../../../core/security/role_access.dart';
+import '../../../../core/network/api_client.dart';
 
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../../../widgets/common/form_draft_guard.dart';
+
 import '../../../../theme/app_theme.dart';
 import '../../../../widgets/dialogs/zella_form_dialog.dart';
-import '../../../auth/presentation/provider/auth_provider.dart';
 import '../providers/users_provider.dart';
 import '../../../../widgets/common/zella_toast.dart';
 
@@ -18,14 +20,33 @@ class UserEditDialog extends StatefulWidget {
   State<UserEditDialog> createState() => _UserEditDialogState();
 }
 
-class _UserEditDialogState extends State<UserEditDialog> {
+class _UserEditDialogState extends State<UserEditDialog>
+    with FormDraftGuard<UserEditDialog> {
   final _formKey = GlobalKey<FormState>();
   late TextEditingController _nameController;
   late TextEditingController _emailController;
   late TextEditingController _passwordController;
   final Set<String> _selectedRoles = {'USER'};
+  Map<String, String> _roleOptions = RoleAccess.labels;
+  bool _loadingRoles = true;
+  String? _roleError;
   bool _isActive = true;
   bool _isLoading = false;
+
+  @override
+  List<Object?> get draftValues => [
+    _nameController.text,
+    _emailController.text,
+    _passwordController.text,
+    _isActive,
+    ...(_selectedRoles.toList()..sort()),
+  ];
+
+  @override
+  bool get draftBusy => _isLoading;
+
+  @override
+  void leaveDraft() => Navigator.of(context).pop();
 
   @override
   void initState() {
@@ -39,12 +60,38 @@ class _UserEditDialogState extends State<UserEditDialog> {
           (widget.user!['roles'] as List).isNotEmpty) {
         _selectedRoles.clear();
         _selectedRoles.addAll(
-          (widget.user!['roles'] as List)
-              .map((role) => role.toString())
-              .where(RoleAccess.labels.containsKey),
+          (widget.user!['roles'] as List).map((role) => role.toString()),
         );
       }
       _isActive = widget.user!['isActive'] ?? true;
+    }
+    _loadRoles();
+    captureDraft();
+  }
+
+  Future<void> _loadRoles() async {
+    try {
+      final response = await ApiClient().get('/role/options');
+      final roles = List<Map<String, dynamic>>.from(
+        response.data['data'] as List,
+      );
+      if (mounted) {
+        setState(() {
+          _roleOptions = {
+            for (final role in roles)
+              role['roleCode'] as String: role['roleName'] as String,
+          };
+          _roleError = null;
+          _loadingRoles = false;
+        });
+      }
+    } catch (error) {
+      if (mounted) {
+        setState(() {
+          _roleError = '$error';
+          _loadingRoles = false;
+        });
+      }
     }
   }
 
@@ -57,7 +104,11 @@ class _UserEditDialogState extends State<UserEditDialog> {
   }
 
   Future<void> _saveUser() async {
-    if (!_formKey.currentState!.validate()) return;
+    if (_loadingRoles ||
+        _roleError != null ||
+        !_formKey.currentState!.validate()) {
+      return;
+    }
     if (_selectedRoles.isEmpty) {
       ZellaToast.show(
         context,
@@ -199,96 +250,105 @@ class _UserEditDialogState extends State<UserEditDialog> {
 
   @override
   Widget build(BuildContext context) {
-    final canAssignSuperadmin =
-        context.watch<AuthProvider?>()?.hasRole('SUPERADMIN') ?? false;
     final isEditing = widget.user != null;
     final size = MediaQuery.sizeOf(context);
 
-    return ZellaFormDialog(
-      title: isEditing ? 'Chỉnh sửa tài khoản' : 'Thêm mới tài khoản',
-      subtitle: isEditing
-          ? 'Cập nhật thông tin tài khoản. Nhấn lưu khi hoàn tất.'
-          : 'Tạo tài khoản mới. Nhấn lưu khi hoàn tất.',
-      width: (size.width * 2 / 3).clamp(480.0, 700.0),
-      confirmText: isEditing ? 'Lưu thay đổi' : 'Tạo tài khoản',
-      isLoading: _isLoading,
-      onCancel: () => Navigator.of(context).pop(),
-      onConfirm: _saveUser,
-      content: Form(
-        key: _formKey,
-        child: SingleChildScrollView(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              const SizedBox(height: 8),
+    return guardRoute(
+      ZellaFormDialog(
+        title: isEditing ? 'Chỉnh sửa tài khoản' : 'Thêm mới tài khoản',
+        subtitle: isEditing
+            ? 'Cập nhật thông tin tài khoản. Nhấn lưu khi hoàn tất.'
+            : 'Tạo tài khoản mới. Nhấn lưu khi hoàn tất.',
+        width: (size.width * 2 / 3).clamp(480.0, 700.0),
+        confirmText: isEditing ? 'Lưu thay đổi' : 'Tạo tài khoản',
+        isLoading: _isLoading,
+        onCancel: requestClose,
+        onConfirm: _saveUser,
+        content: Form(
+          key: _formKey,
+          child: SingleChildScrollView(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                const SizedBox(height: 8),
 
-              // Form Fields
-              _buildTextField(
-                'Tên đăng nhập',
-                'Nhập tên đăng nhập',
-                _nameController,
-              ),
-              _buildTextField('Email', 'Nhập địa chỉ email', _emailController),
-              _buildTextField(
-                isEditing ? 'Mật khẩu mới' : 'Mật khẩu',
-                isEditing ? 'Để trống nếu không đổi' : 'Nhập mật khẩu',
-                _passwordController,
-                obscureText: true,
-                required: !isEditing,
-              ),
-
-              // Role Dropdown
-              _buildFieldRow(
-                'Vai trò',
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: RoleAccess.labels.keys
-                      .where(
-                        (role) => role != 'SUPERADMIN' || canAssignSuperadmin,
-                      )
-                      .map(
-                        (role) => FilterChip(
-                          label: Text(RoleAccess.labels[role] ?? role),
-                          selected: _selectedRoles.contains(role),
-                          onSelected: _isLoading
-                              ? null
-                              : (selected) => setState(() {
-                                  if (selected) {
-                                    _selectedRoles.add(role);
-                                  } else {
-                                    _selectedRoles.remove(role);
-                                  }
-                                }),
-                        ),
-                      )
-                      .toList(),
+                // Form Fields
+                _buildTextField(
+                  'Tên đăng nhập',
+                  'Nhập tên đăng nhập',
+                  _nameController,
                 ),
-              ),
+                _buildTextField(
+                  'Email',
+                  'Nhập địa chỉ email',
+                  _emailController,
+                ),
+                _buildTextField(
+                  isEditing ? 'Mật khẩu mới' : 'Mật khẩu',
+                  isEditing ? 'Để trống nếu không đổi' : 'Nhập mật khẩu',
+                  _passwordController,
+                  obscureText: true,
+                  required: !isEditing,
+                ),
 
-              if (isEditing) ...[
-                Row(
-                  children: [
-                    const SizedBox(
-                      width: 160,
-                      child: Text(
-                        'Trạng thái hoạt động',
-                        style: TextStyle(
-                          fontSize: 14,
-                          fontWeight: FontWeight.w500,
-                          color: AppTheme.text,
+                if (_roleError != null)
+                  TextButton(
+                    onPressed: _loadRoles,
+                    child: Text('Tải lại vai trò: $_roleError'),
+                  ),
+                // Role Dropdown
+                _buildFieldRow(
+                  'Vai trò',
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: _roleOptions.keys
+                        .map(
+                          (role) => FilterChip(
+                            label: Text(_roleOptions[role] ?? role),
+                            selected: _selectedRoles.contains(role),
+                            onSelected:
+                                _isLoading ||
+                                    _loadingRoles ||
+                                    _roleError != null
+                                ? null
+                                : (selected) => setState(() {
+                                    if (selected) {
+                                      _selectedRoles.add(role);
+                                    } else {
+                                      _selectedRoles.remove(role);
+                                    }
+                                  }),
+                          ),
+                        )
+                        .toList(),
+                  ),
+                ),
+
+                if (isEditing) ...[
+                  Row(
+                    children: [
+                      const SizedBox(
+                        width: 160,
+                        child: Text(
+                          'Trạng thái hoạt động',
+                          style: TextStyle(
+                            fontSize: 14,
+                            fontWeight: FontWeight.w500,
+                            color: AppTheme.text,
+                          ),
                         ),
                       ),
-                    ),
-                    Switch(
-                      value: _isActive,
-                      onChanged: (v) => setState(() => _isActive = v),
-                      activeThumbColor: AppTheme.primary,
-                    ),
-                  ],
-                ),
+                      Switch(
+                        value: _isActive,
+                        onChanged: (v) => setState(() => _isActive = v),
+                        activeThumbColor: AppTheme.primary,
+                      ),
+                    ],
+                  ),
+                ],
               ],
-            ],
+            ),
           ),
         ),
       ),

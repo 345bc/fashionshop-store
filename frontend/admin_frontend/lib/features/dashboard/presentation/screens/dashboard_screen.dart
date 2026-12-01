@@ -65,7 +65,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
     final p = context.watch<DashboardProvider>();
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF8F9FC),
+      backgroundColor: AppTheme.surface,
       body: LayoutBuilder(
         builder: (context, constraints) => SingleChildScrollView(
           key: const PageStorageKey('dashboard-overview'),
@@ -82,12 +82,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
                   Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Text(
+                      Text(
                         'Tổng quan kinh doanh',
-                        style: TextStyle(
-                          fontSize: 30,
-                          fontWeight: FontWeight.w600,
-                        ),
+                        style: Theme.of(context).textTheme.headlineMedium,
                       ),
                       const SizedBox(height: 8),
                       Text(

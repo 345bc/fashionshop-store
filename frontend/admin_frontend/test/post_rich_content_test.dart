@@ -4,6 +4,8 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:zella_admin_flutter/features/posts/post_rich_content.dart';
 import 'package:flutter_quill/flutter_quill.dart' as quill;
 
+import 'package:zella_admin_flutter/features/posts/post_form_screen.dart';
+
 void main() {
   test('legacy post text can be edited without losing paragraphs', () {
     final document = loadPostDocument('Bài cũ\r\nĐoạn hai');
@@ -65,5 +67,39 @@ void main() {
     expect(tester.takeException(), isNull);
     await tester.pumpWidget(const SizedBox());
     controller.dispose();
+  });
+  testWidgets('leaving a changed post requires confirmation', (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(1400, 1000);
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    var closed = false;
+    await tester.pumpWidget(
+      MaterialApp(
+        localizationsDelegates: const [
+          GlobalMaterialLocalizations.delegate,
+          GlobalCupertinoLocalizations.delegate,
+          GlobalWidgetsLocalizations.delegate,
+          quill.FlutterQuillLocalizations.delegate,
+        ],
+        home: PostFormScreen(
+          categories: const [],
+          onClose: () => closed = true,
+        ),
+      ),
+    );
+    await tester.enterText(find.byType(TextFormField).first, 'Nội dung nháp');
+    await tester.tap(find.byTooltip('Về danh sách bài viết'));
+    await tester.pumpAndSettle();
+    expect(find.text('Bỏ thay đổi chưa lưu?'), findsOneWidget);
+    await tester.tap(find.text('Tiếp tục chỉnh sửa'));
+    await tester.pumpAndSettle();
+    expect(closed, false);
+    expect(find.text('Nội dung nháp'), findsOneWidget);
+    await tester.tap(find.byTooltip('Về danh sách bài viết'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Bỏ thay đổi'));
+    await tester.pumpAndSettle();
+    expect(closed, true);
   });
 }

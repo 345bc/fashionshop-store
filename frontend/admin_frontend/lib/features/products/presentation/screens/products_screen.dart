@@ -140,7 +140,10 @@ class _ProductsScreenState extends State<ProductsScreen> {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 FeatureHeader(
-                  showAction: context.watch<AuthProvider>().hasRole('ADMIN'),
+                  showAction: context.watch<AuthProvider>().hasPermission(
+                    'PRODUCT_CREATE',
+                    legacy: context.watch<AuthProvider>().hasRole('ADMIN'),
+                  ),
                   title: 'Sản phẩm ',
                   subtitle: 'Quản lý sản phẩm, giá bán và thuộc tính',
                   secondaryAction:
@@ -221,7 +224,7 @@ class _ProductsScreenState extends State<ProductsScreen> {
                     MainScreen.of(context).navigate('/products/new');
                   },
                 ),
-                const SizedBox(height: 32),
+                const SizedBox(height: 24),
                 Consumer2<ProductsProvider, CategoriesProvider>(
                   builder: (context, products, categories, _) => FeatureToolbar(
                     searchHint: 'Tìm kiếm sản phẩm theo tên',
@@ -271,7 +274,7 @@ class _ProductsScreenState extends State<ProductsScreen> {
                     ),
                   ),
                 ),
-                const SizedBox(height: 24),
+                const SizedBox(height: 12),
                 Container(
                   decoration: BoxDecoration(
                     color: Colors.white,
@@ -290,7 +293,10 @@ class _ProductsScreenState extends State<ProductsScreen> {
               ],
             ),
           ),
-          if (context.watch<AuthProvider>().hasRole('ADMIN'))
+          if (context.watch<AuthProvider>().hasPermission(
+            'PRODUCT_DELETE',
+            legacy: context.watch<AuthProvider>().hasRole('ADMIN'),
+          ))
             BulkActionBar(
               selectedCount: selectedIds.length,
               itemLabel: 'sản phẩm đã chọn',
@@ -376,8 +382,9 @@ class _ProductsScreenState extends State<ProductsScreen> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Container(
-              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
+              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
               decoration: const BoxDecoration(
+                color: AppTheme.surface,
                 border: Border(bottom: BorderSide(color: AppTheme.borderLight)),
               ),
               child: Row(
@@ -397,13 +404,13 @@ class _ProductsScreenState extends State<ProductsScreen> {
                     },
                   ),
                   const SizedBox(width: 16),
-                  Expanded(flex: 5, child: _headerText('SẢN PHẨM')),
+                  Expanded(flex: 5, child: _headerText('Sản phẩm')),
                   const SizedBox(width: 24),
-                  Expanded(flex: 2, child: _headerText('DANH MỤC')),
+                  Expanded(flex: 2, child: _headerText('Danh mục')),
                   const SizedBox(width: 24),
-                  Expanded(flex: 2, child: _headerText('GIÁ BÁN')),
+                  Expanded(flex: 2, child: _headerText('Giá bán')),
                   const SizedBox(width: 24),
-                  Expanded(flex: 2, child: _headerText('TRẠNG THÁI')),
+                  Expanded(flex: 2, child: _headerText('Trạng thái')),
                   const SizedBox(width: 48),
                 ],
               ),
@@ -573,26 +580,39 @@ class _ProductsScreenState extends State<ProductsScreen> {
               width: 48,
               child: ActionMenu(
                 items: [
-                  if (context.watch<AuthProvider>().hasRole('MARKETING'))
+                  if (context.watch<AuthProvider>().hasPermission(
+                    'PRODUCT_EDIT_CONTENT',
+                    legacy: context.watch<AuthProvider>().hasRole('MARKETING'),
+                  ))
                     const ActionMenuItem(
                       value: 'content',
                       label: 'Sửa nội dung',
                       icon: Symbols.edit,
                     ),
-                  if (context.watch<AuthProvider>().hasRole('ADMIN'))
+                  if (context.watch<AuthProvider>().hasPermission(
+                    'PRODUCT_EDIT',
+                    legacy: context.watch<AuthProvider>().hasRole('ADMIN'),
+                  ))
                     const ActionMenuItem(
                       value: 'edit',
                       label: 'Chỉnh sửa',
                       icon: Symbols.edit,
                     ),
-                  if (context.watch<AuthProvider>().hasRole('ADMIN') ||
-                      context.watch<AuthProvider>().hasRole('WAREHOUSE'))
+                  if (context.watch<AuthProvider>().hasPermission(
+                    'PRODUCT_VARIANT_VIEW',
+                    legacy:
+                        (context.watch<AuthProvider>().hasRole('ADMIN') ||
+                        context.watch<AuthProvider>().hasRole('WAREHOUSE')),
+                  ))
                     const ActionMenuItem(
                       value: 'variants',
                       label: 'Quản lý biến thể',
                       icon: Symbols.inventory_2,
                     ),
-                  if (context.watch<AuthProvider>().hasRole('ADMIN') &&
+                  if (context.watch<AuthProvider>().hasPermission(
+                        'PRODUCT_DELETE',
+                        legacy: context.watch<AuthProvider>().hasRole('ADMIN'),
+                      ) &&
                       !product.hasOrders) ...[
                     ActionMenuItem.divider(),
                     const ActionMenuItem(

@@ -8,7 +8,6 @@ import 'csv_file_writer_stub.dart'
     as writer;
 
 Future<bool> saveCsvFile(String csv, String fileName) async {
-  // Excel recognizes Vietnamese correctly with the UTF-8 byte-order mark.
   final bytes = Uint8List.fromList(
     utf8.encode('\uFEFF${csv.replaceFirst(RegExp(r'^\uFEFF'), '')}'),
   );
@@ -19,7 +18,6 @@ Future<bool> saveCsvFile(String csv, String fileName) async {
     allowedExtensions: ['csv'],
     bytes: bytes,
   );
-  // The web picker starts a download and does not return a filesystem path.
   if (kIsWeb) return true;
   if (path == null || path.isEmpty) return false;
   await writer.writeCsvBytes(path, bytes);

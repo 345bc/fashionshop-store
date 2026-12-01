@@ -32,7 +32,7 @@ void main() {
     String? route;
     await tester.pumpWidget(
       ChangeNotifierProvider<AuthProvider>(
-        create: (_) => FakeAuth(),
+        create: (_) => FakeAuth(role: 'SALES'),
         child: MaterialApp(
           home: AppLayout(
             currentRoute: '/orders',

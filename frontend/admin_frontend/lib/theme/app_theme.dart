@@ -9,27 +9,36 @@ class AppAnimations {
   static const Duration toastDuration = Duration(seconds: 3);
 }
 
-class AppTheme {
-  // Change this selection to preview a font across the admin.
-  static const AdminFont font = AdminFont.sourceSerif4;
+class AppLayoutMetrics {
+  static const double compactNavigation = 1000;
+  static const double stackedHeader = 600;
+  static const double actionGap = 12;
+  static const double sectionGap = 16;
+}
 
-  // Colors from CSS variables
+class AppTheme {
+  static const AdminFont font = AdminFont.beVietnamPro;
+  static const AdminFont headingFont = AdminFont.sourceSerif4;
+
   static const Color primary = Color(0xFF171717);
   static const Color secondary = Color(0xFF525252);
   static const Color background = Color(0xFFFFFFFF);
-  static const Color surface = Color(0xFFF8F8F8);
-  static const Color border = Color(0xFFE5E5E5);
-  static const Color borderLight = Color(0xFFF0F0F0);
+  static const Color surface = Color(0xFFF6F6F6);
+  static const Color border = Color(0xFFE1E1E1);
+  static const Color borderLight = Color(0xFFEEEEEE);
   static const Color text = Color(0xFF171717);
-  static const Color textSecondary = Color(0xFF737373);
-  static const Color textMuted = Color(0xFFA3A3A3);
+  static const Color textSecondary = Color(0xFF606060);
+  static const Color textMuted = Color(0xFF6B6B6B);
+
+  static const Color accent = Color(0xFF262626);
+  static const Color selection = Color(0xFFE8E8E8);
 
   // Status colors
-  static const Color success = Color(0xFF16A34A);
-  static const Color warning = Color(0xFFD97706);
-  static const Color danger = Color(0xFFDC2626);
-  static const Color error = Color(0xFFDC2626);
-  static const Color info = Color(0xFF2563EB);
+  static const Color success = Color(0xFF187044);
+  static const Color warning = Color(0xFF93600B);
+  static const Color danger = Color(0xFFAD302B);
+  static const Color error = danger;
+  static const Color info = Color(0xFF245995);
 
   static ThemeData get lightTheme {
     return ThemeData(
@@ -39,19 +48,54 @@ class AppTheme {
       primaryColor: primary,
       scaffoldBackgroundColor: surface,
       colorScheme: const ColorScheme.light(
-        primary: primary,
+        primary: accent,
+        onPrimary: Colors.white,
+        primaryContainer: selection,
+        onPrimaryContainer: text,
+        onSurface: text,
+        onSurfaceVariant: textSecondary,
+        outline: textMuted,
+        outlineVariant: border,
         secondary: secondary,
         surface: background,
         error: danger,
       ),
       textTheme: font.textTheme().copyWith(
-        displayLarge: font.style(color: text, fontWeight: FontWeight.w600),
-        displayMedium: font.style(color: text, fontWeight: FontWeight.w600),
-        displaySmall: font.style(color: text, fontWeight: FontWeight.w600),
-        headlineMedium: font.style(color: text, fontWeight: FontWeight.w600),
-        headlineLarge: font.style(color: text, fontWeight: FontWeight.w600),
-        headlineSmall: font.style(color: text, fontWeight: FontWeight.w600),
-        titleLarge: font.style(color: text, fontWeight: FontWeight.w600),
+        displayLarge: headingFont.style(
+          color: text,
+          fontWeight: FontWeight.w600,
+          fontSize: 48,
+        ),
+        displayMedium: headingFont.style(
+          color: text,
+          fontWeight: FontWeight.w600,
+          fontSize: 40,
+        ),
+        displaySmall: headingFont.style(
+          color: text,
+          fontWeight: FontWeight.w600,
+          fontSize: 34,
+        ),
+        headlineMedium: headingFont.style(
+          color: text,
+          fontWeight: FontWeight.w600,
+          fontSize: 28,
+        ),
+        headlineLarge: headingFont.style(
+          color: text,
+          fontWeight: FontWeight.w600,
+          fontSize: 32,
+        ),
+        headlineSmall: headingFont.style(
+          color: text,
+          fontWeight: FontWeight.w600,
+          fontSize: 24,
+        ),
+        titleLarge: headingFont.style(
+          color: text,
+          fontWeight: FontWeight.w600,
+          fontSize: 21,
+        ),
         titleMedium: font.style(
           color: text,
           fontWeight: FontWeight.w600,
@@ -97,10 +141,21 @@ class AppTheme {
         backgroundColor: background,
         elevation: 0,
         iconTheme: const IconThemeData(color: text),
-        titleTextStyle: font.style(
+        titleTextStyle: headingFont.style(
           color: text,
           fontSize: 20,
           fontWeight: FontWeight.w600,
+        ),
+      ),
+      focusColor: accent.withValues(alpha: 0.16),
+      inputDecorationTheme: InputDecorationTheme(
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(8),
+          borderSide: const BorderSide(color: accent, width: 2),
+        ),
+        focusedErrorBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(8),
+          borderSide: const BorderSide(color: danger, width: 2),
         ),
       ),
       dividerTheme: const DividerThemeData(color: border, thickness: 1),
@@ -114,7 +169,7 @@ class AppTheme {
       ),
       elevatedButtonTheme: ElevatedButtonThemeData(
         style: ElevatedButton.styleFrom(
-          backgroundColor: primary,
+          backgroundColor: accent,
           foregroundColor: Colors.white,
           elevation: 0,
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),

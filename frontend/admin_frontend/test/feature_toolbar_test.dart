@@ -41,4 +41,30 @@ void main() {
       expect(tester.takeException(), isNull);
     }
   });
+  testWidgets('Enter submits immediately and clear cancels a pending search', (
+    tester,
+  ) async {
+    final queries = <String>[];
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: FeatureToolbar(
+            searchHint: 'Tìm kiếm',
+            onSearchChanged: queries.add,
+          ),
+        ),
+      ),
+    );
+    await tester.enterText(find.byType(TextField), 'áo');
+    await tester.testTextInput.receiveAction(TextInputAction.search);
+    expect(queries, ['áo']);
+    await tester.pump(const Duration(milliseconds: 600));
+    expect(queries, ['áo']);
+
+    await tester.enterText(find.byType(TextField), 'quần');
+    await tester.pump();
+    await tester.tap(find.byTooltip('Xóa từ khóa'));
+    await tester.pump(const Duration(milliseconds: 600));
+    expect(queries, ['áo', '']);
+  });
 }

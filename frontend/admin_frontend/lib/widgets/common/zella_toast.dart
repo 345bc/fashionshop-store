@@ -37,7 +37,7 @@ class ZellaToast {
     final fToast = FToast();
     fToast.init(context);
 
-    Widget toast = Container(
+    final toast = Container(
       constraints: const BoxConstraints(maxWidth: 400),
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
       decoration: BoxDecoration(
@@ -74,28 +74,21 @@ class ZellaToast {
             ),
           ),
           const SizedBox(width: 12),
-          InkWell(
-            onTap: () {
-              fToast.removeCustomToast();
-            },
-            borderRadius: BorderRadius.circular(20),
-            child: const Padding(
-              padding: EdgeInsets.all(4.0),
-              child: Icon(
-                Symbols.close,
-                size: 18,
-                color: AppTheme.textSecondary,
-              ),
+          IconButton(
+            tooltip: 'Đóng thông báo',
+            onPressed: fToast.removeCustomToast,
+            icon: const Icon(
+              Symbols.close,
+              size: 18,
+              color: AppTheme.textSecondary,
             ),
           ),
         ],
       ),
     );
 
-    // Xoá thông báo cũ nếu đang hiện
-    fToast.removeCustomToast();
     fToast.showToast(
-      child: toast,
+      child: Semantics(liveRegion: true, child: toast),
       gravity: ToastGravity.TOP_RIGHT,
       toastDuration: const Duration(seconds: 4),
     );

@@ -174,7 +174,7 @@ class _ProductVariantsScreenState extends State<ProductVariantsScreen> {
                   ),
                 ],
               ),
-              const SizedBox(height: 32),
+              const SizedBox(height: 24),
               FeatureToolbar(
                 initialSearchText: context.select(
                   (ProductVariantsProvider provider) =>
@@ -186,7 +186,7 @@ class _ProductVariantsScreenState extends State<ProductVariantsScreen> {
                     .read<ProductVariantsProvider>()
                     .loadItems(productId: id, query: query),
               ),
-              const SizedBox(height: 24),
+              const SizedBox(height: 12),
               Container(
                 decoration: BoxDecoration(
                   color: Colors.white,
@@ -226,10 +226,11 @@ class _ProductVariantsScreenState extends State<ProductVariantsScreen> {
                     }
                     return Column(
                       children: [
-                        Padding(
+                        Container(
+                          color: AppTheme.surface,
                           padding: const EdgeInsets.symmetric(
                             horizontal: 24,
-                            vertical: 16,
+                            vertical: 12,
                           ),
                           child: Row(
                             children: [
@@ -262,7 +263,7 @@ class _ProductVariantsScreenState extends State<ProductVariantsScreen> {
                                 child: _heading('GIÁ BÁN / GIÁ VỐN'),
                               ),
                               Expanded(flex: 2, child: _heading('TỒN KHO')),
-                              Expanded(flex: 2, child: _heading('TRẠNG THÁI')),
+                              Expanded(flex: 2, child: _heading('Trạng thái')),
                               const SizedBox(width: 48),
                             ],
                           ),
@@ -338,7 +339,10 @@ class _ProductVariantsScreenState extends State<ProductVariantsScreen> {
                 setState(() => selectedIds.clear());
               },
             ),
-            if (context.watch<AuthProvider>().hasRole('ADMIN'))
+            if (context.watch<AuthProvider>().hasPermission(
+              'PRODUCT_VARIANT_DELETE',
+              legacy: context.watch<AuthProvider>().hasRole('ADMIN'),
+            ))
               BulkActionButton(
                 icon: Symbols.delete,
                 isDanger: true,
@@ -484,7 +488,10 @@ class _ProductVariantsScreenState extends State<ProductVariantsScreen> {
                     label: 'Chỉnh sửa',
                     icon: Symbols.edit,
                   ),
-                  if (context.watch<AuthProvider>().hasRole('ADMIN') &&
+                  if (context.watch<AuthProvider>().hasPermission(
+                        'PRODUCT_VARIANT_DELETE',
+                        legacy: context.watch<AuthProvider>().hasRole('ADMIN'),
+                      ) &&
                       variant['hasOrders'] != true) ...[
                     ActionMenuItem.divider(),
                     const ActionMenuItem(

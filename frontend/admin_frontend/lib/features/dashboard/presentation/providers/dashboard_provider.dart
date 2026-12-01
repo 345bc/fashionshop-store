@@ -31,6 +31,23 @@ class DashboardProvider extends ChangeNotifier {
     'page': requestedPage ?? page,
     'size': size ?? pageSize,
   };
+  void resetFilters() {
+    end = data.today;
+    start = end.subtract(const Duration(days: 29));
+    period = AnalyticsPeriod.month;
+    section = AnalyticsSection.overview;
+    compare = true;
+    query = '';
+    category = null;
+    orderStatus = null;
+    page = 0;
+    initialized = false;
+    _snapshot = null;
+    loading = false;
+    error = null;
+    _request++;
+  }
+
   Future<void> load() async {
     if (isDemo) {
       initialized = true;

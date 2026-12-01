@@ -33,6 +33,14 @@ class ProductsProvider extends ChangeNotifier {
     await loadItems();
   }
 
+  void resetFilters() {
+    _currentQuery = null;
+    _categoryId = null;
+    _currentPage = 0;
+    _requestId++;
+    _isLoading = false;
+  }
+
   Future<void> loadItems({int page = 0, String? query}) async {
     final requestId = ++_requestId;
     try {

@@ -2,6 +2,8 @@ import 'package:material_symbols_icons/symbols.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../../../widgets/common/searchable_select_field.dart';
+
 import '../../../../theme/app_theme.dart';
 import '../../../../core/files/csv_export.dart';
 import '../../../../widgets/common/feature_toolbar.dart';
@@ -57,18 +59,18 @@ class _AnalyticsReportScreenState extends State<AnalyticsReportScreen> {
               spacing: 24,
               runSpacing: 16,
               children: [
-                const Column(
+                Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
                       'Báo cáo kinh doanh',
-                      style: TextStyle(
-                        fontSize: 28,
-                        fontWeight: FontWeight.bold,
-                      ),
+                      style: Theme.of(context).textTheme.headlineMedium,
                     ),
-                    SizedBox(height: 8),
-                    Text('Tra cứu số liệu chi tiết và xuất báo cáo theo kỳ.'),
+                    const SizedBox(height: 4),
+                    const Text(
+                      'Tra cứu số liệu chi tiết và xuất báo cáo theo kỳ.',
+                      style: TextStyle(color: AppTheme.textSecondary),
+                    ),
                   ],
                 ),
                 OutlinedButton.icon(
@@ -136,7 +138,7 @@ class _AnalyticsReportScreenState extends State<AnalyticsReportScreen> {
             const SizedBox(height: 16),
             AnalyticsFilters(provider: p),
             const SizedBox(height: 20),
-            DropdownButtonFormField<AnalyticsSection>(
+            SearchableSelectField<AnalyticsSection>(
               key: ValueKey('report-selector-${p.section.name}'),
               initialValue: p.section,
               decoration: const InputDecoration(labelText: 'Loại báo cáo'),

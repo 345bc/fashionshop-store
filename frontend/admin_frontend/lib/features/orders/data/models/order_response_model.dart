@@ -36,6 +36,7 @@ class OrderResponseModel {
   final String? note;
   final bool inventoryManaged, vnpayRefundRequired;
   final num subtotal, shippingFee, totalAmount;
+  final Map<String, dynamic>? pricing;
   final DateTime createdAt;
   final DateTime? paymentExpiresAt;
   final List<Map<String, dynamic>> items, histories;
@@ -56,6 +57,7 @@ class OrderResponseModel {
       subtotal = j['subtotal'] as num,
       shippingFee = j['shippingFee'] as num,
       totalAmount = j['totalAmount'] as num,
+      pricing = j['pricing'] as Map<String, dynamic>?,
       createdAt = DateTime.parse(j['createdAt'] as String).toLocal(),
       paymentExpiresAt = j['paymentExpiresAt'] == null
           ? null

@@ -6,6 +6,9 @@ import 'package:intl/intl.dart';
 import 'package:material_symbols_icons/symbols.dart';
 import 'package:provider/provider.dart';
 
+import '../../../../widgets/common/searchable_select_field.dart';
+
+import '../../../../widgets/common/pagination_footer.dart';
 import '../../../../widgets/dialogs/zella_dialog.dart';
 import '../../../inventory/data/models/inventory_response_model.dart';
 import '../../data/models/order_response_model.dart';
@@ -19,6 +22,8 @@ class ReturnManagementDialog extends StatefulWidget {
 }
 
 class _ReturnManagementDialogState extends State<ReturnManagementDialog> {
+  static const _pageSize = 10;
+
   List<ReturnOrderSummary> _items = [];
   int _page = 0, _total = 0, _request = 0;
   String _query = '', _status = 'ALL';
@@ -51,7 +56,7 @@ class _ReturnManagementDialogState extends State<ReturnManagementDialog> {
         status: _status,
       );
       if (!mounted || request != _request) return;
-      final lastPage = result.total == 0 ? 0 : (result.total - 1) ~/ 10;
+      final lastPage = result.total == 0 ? 0 : (result.total - 1) ~/ _pageSize;
       if (_page > lastPage) {
         _page = lastPage;
         await _load();
@@ -129,8 +134,7 @@ class _ReturnManagementDialogState extends State<ReturnManagementDialog> {
                 border: OutlineInputBorder(),
               ),
             );
-            final filter = DropdownButtonFormField<String>(
-              isExpanded: true,
+            final filter = SearchableSelectField<String>(
               initialValue: _status,
               decoration: const InputDecoration(
                 isDense: true,
@@ -212,34 +216,17 @@ class _ReturnManagementDialogState extends State<ReturnManagementDialog> {
                 ),
         ),
         const Divider(height: 1),
-        Row(
-          mainAxisAlignment: MainAxisAlignment.end,
-          children: [
-            IconButton(
-              tooltip: 'Trang trước',
-              onPressed: _loading || _page == 0
-                  ? null
-                  : () {
-                      _page--;
-                      _load();
-                    },
-              icon: const Icon(Symbols.chevron_left),
-            ),
-            Text(
-              '${_page + 1} / ${math.max(1, (_total / 10).ceil())}',
-              style: const TextStyle(fontSize: 12),
-            ),
-            IconButton(
-              tooltip: 'Trang sau',
-              onPressed: _loading || (_page + 1) * 10 >= _total
-                  ? null
-                  : () {
-                      _page++;
-                      _load();
-                    },
-              icon: const Icon(Symbols.chevron_right),
-            ),
-          ],
+        PaginationFooter(
+          currentPage: _page,
+          totalPages: (_total / _pageSize).ceil(),
+          totalElements: _total,
+          pageSize: _pageSize,
+          onPageChanged: _loading
+              ? null
+              : (page) {
+                  _page = page;
+                  _load();
+                },
         ),
       ],
     ),

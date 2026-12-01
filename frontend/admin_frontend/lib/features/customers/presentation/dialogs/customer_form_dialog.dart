@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../../../widgets/common/form_draft_guard.dart';
+
 import '../../../../theme/app_theme.dart';
 import '../../../../widgets/dialogs/zella_form_dialog.dart';
 import '../../data/models/customer_response_model.dart';
@@ -14,11 +16,24 @@ class CustomerFormDialog extends StatefulWidget {
   State<CustomerFormDialog> createState() => _CustomerFormDialogState();
 }
 
-class _CustomerFormDialogState extends State<CustomerFormDialog> {
+class _CustomerFormDialogState extends State<CustomerFormDialog>
+    with FormDraftGuard<CustomerFormDialog> {
   final _key = GlobalKey<FormState>();
   late final Map<String, TextEditingController> _fields;
   late bool _active;
   bool _saving = false;
+  @override
+  List<Object?> get draftValues => [
+    for (final field in _fields.values) field.text,
+    _active,
+  ];
+
+  @override
+  bool get draftBusy => _saving;
+
+  @override
+  void leaveDraft() => Navigator.of(context).pop();
+
   @override
   void initState() {
     super.initState();
@@ -32,6 +47,7 @@ class _CustomerFormDialogState extends State<CustomerFormDialog> {
       'address': TextEditingController(text: c?.address),
     };
     _active = c?.isActive ?? true;
+    captureDraft();
   }
 
   @override
@@ -92,37 +108,39 @@ class _CustomerFormDialogState extends State<CustomerFormDialog> {
   @override
   Widget build(BuildContext context) {
     final size = MediaQuery.sizeOf(context);
-    return ZellaFormDialog(
-      title: 'Chỉnh sửa khách hàng',
-      width: (size.width * 2 / 3).clamp(480.0, 1100.0),
-      height: size.height * 2 / 3,
-      confirmText: 'Lưu thay đổi',
-      isLoading: _saving,
-      onCancel: () => Navigator.pop(context),
-      onConfirm: _save,
-      content: Form(
-        key: _key,
-        child: SingleChildScrollView(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              const Text(
-                'Thông tin khách hàng',
-                style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
-              ),
-              const SizedBox(height: 16),
-              _field('fullName', 'Họ và tên', enabled: false),
-              _field('email', 'Email', enabled: false),
-              _field('phone', 'Số điện thoại', enabled: false),
-              _field('address', 'Địa chỉ', enabled: false),
-              SwitchListTile(
-                contentPadding: EdgeInsets.zero,
-                title: const Text('Tài khoản hoạt động'),
-                value: _active,
-                activeThumbColor: AppTheme.primary,
-                onChanged: (v) => setState(() => _active = v),
-              ),
-            ],
+    return guardRoute(
+      ZellaFormDialog(
+        title: 'Chỉnh sửa khách hàng',
+        width: (size.width * 2 / 3).clamp(480.0, 1100.0),
+        height: size.height * 2 / 3,
+        confirmText: 'Lưu thay đổi',
+        isLoading: _saving,
+        onCancel: requestClose,
+        onConfirm: _save,
+        content: Form(
+          key: _key,
+          child: SingleChildScrollView(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                const Text(
+                  'Thông tin khách hàng',
+                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                ),
+                const SizedBox(height: 16),
+                _field('fullName', 'Họ và tên', enabled: false),
+                _field('email', 'Email', enabled: false),
+                _field('phone', 'Số điện thoại', enabled: false),
+                _field('address', 'Địa chỉ', enabled: false),
+                SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: const Text('Tài khoản hoạt động'),
+                  value: _active,
+                  activeThumbColor: AppTheme.primary,
+                  onChanged: (v) => setState(() => _active = v),
+                ),
+              ],
+            ),
           ),
         ),
       ),

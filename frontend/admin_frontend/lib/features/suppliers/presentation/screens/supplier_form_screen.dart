@@ -2,6 +2,8 @@ import 'package:material_symbols_icons/symbols.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../../../widgets/common/form_draft_guard.dart';
+
 import '../../../../theme/app_theme.dart';
 import '../../data/models/supplier_response_model.dart';
 import '../providers/suppliers_provider.dart';
@@ -16,11 +18,24 @@ class SupplierFormScreen extends StatefulWidget {
   State<SupplierFormScreen> createState() => _SupplierFormScreenState();
 }
 
-class _SupplierFormScreenState extends State<SupplierFormScreen> {
+class _SupplierFormScreenState extends State<SupplierFormScreen>
+    with FormDraftGuard<SupplierFormScreen> {
   final _key = GlobalKey<FormState>();
   late final Map<String, TextEditingController> _fields;
   late bool _active;
   bool _saving = false;
+
+  @override
+  List<Object?> get draftValues => [
+    for (final field in _fields.values) field.text,
+    _active,
+  ];
+
+  @override
+  bool get draftBusy => _saving;
+
+  @override
+  void leaveDraft() => widget.onClose();
 
   @override
   void initState() {
@@ -35,6 +50,7 @@ class _SupplierFormScreenState extends State<SupplierFormScreen> {
       'address': TextEditingController(text: s?.address),
     };
     _active = s?.isActive ?? true;
+    captureDraft();
   }
 
   @override
@@ -136,7 +152,7 @@ class _SupplierFormScreenState extends State<SupplierFormScreen> {
                       children: [
                         IconButton(
                           tooltip: 'Về danh sách nhà cung cấp',
-                          onPressed: widget.onClose,
+                          onPressed: requestClose,
                           icon: const Icon(Symbols.arrow_back, size: 20),
                         ),
                         const SizedBox(width: 8),
@@ -202,12 +218,15 @@ class _SupplierFormScreenState extends State<SupplierFormScreen> {
                           const SizedBox(height: 20),
                           _input('address', 'Địa chỉ', maxLength: 255),
                           const SizedBox(height: 12),
-                          SwitchListTile(
-                            contentPadding: EdgeInsets.zero,
-                            title: const Text('Trạng thái hoạt động'),
-                            value: _active,
-                            onChanged: (value) =>
-                                setState(() => _active = value),
+                          Material(
+                            type: MaterialType.transparency,
+                            child: SwitchListTile(
+                              contentPadding: EdgeInsets.zero,
+                              title: const Text('Trạng thái hoạt động'),
+                              value: _active,
+                              onChanged: (value) =>
+                                  setState(() => _active = value),
+                            ),
                           ),
                         ],
                       ),
@@ -219,7 +238,7 @@ class _SupplierFormScreenState extends State<SupplierFormScreen> {
                       runSpacing: 12,
                       children: [
                         TextButton(
-                          onPressed: widget.onClose,
+                          onPressed: requestClose,
                           child: const Text('Hủy'),
                         ),
                         FilledButton.icon(

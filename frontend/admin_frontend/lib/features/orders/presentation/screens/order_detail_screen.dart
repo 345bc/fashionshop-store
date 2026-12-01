@@ -358,6 +358,52 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
   }
 
   Widget _buildPaymentSummary(OrderResponseModel order) {
+    final pricing = order.pricing;
+    final shippingDiscount = pricing?['shippingDiscountAmount'] as num? ?? 0;
+    final memberDiscount = pricing?['membershipDiscountAmount'] as num? ?? 0;
+    final memberPercent = pricing?['membershipDiscountPercent'] as num? ?? 0;
+    final couponDiscount = pricing?['couponDiscountAmount'] as num? ?? 0;
+    final otherDiscount =
+        order.subtotal +
+        order.shippingFee -
+        order.totalAmount -
+        memberDiscount -
+        couponDiscount;
+
+    Widget amountRow(String label, num amount, {Color? background}) {
+      return Container(
+        margin: const EdgeInsets.only(bottom: 12),
+        padding: background == null
+            ? EdgeInsets.zero
+            : const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+        decoration: BoxDecoration(
+          color: background,
+          borderRadius: BorderRadius.circular(8),
+        ),
+        child: Row(
+          children: [
+            Expanded(
+              child: Text(
+                label,
+                style: TextStyle(
+                  color: background == null
+                      ? AppTheme.textSecondary
+                      : Colors.black,
+                ),
+              ),
+            ),
+            const SizedBox(width: 12),
+            Text(
+              amount < 0 ? '-${money(-amount)}' : money(amount),
+              style: background == null
+                  ? null
+                  : const TextStyle(color: Colors.black),
+            ),
+          ],
+        ),
+      );
+    }
+
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
@@ -367,42 +413,24 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
       ),
       child: Column(
         children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              const Text(
-                'Tạm tính',
-                style: TextStyle(color: AppTheme.textSecondary),
-              ),
-              Text(money(order.subtotal)),
-            ],
-          ),
-          const SizedBox(height: 12),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              const Text(
-                'Phí vận chuyển',
-                style: TextStyle(color: AppTheme.textSecondary),
-              ),
-              Text(money(order.shippingFee)),
-            ],
-          ),
-          if (order.subtotal + order.shippingFee > order.totalAmount) ...[
-            const SizedBox(height: 12),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                const Text(
-                  'Giảm giá',
-                  style: TextStyle(color: AppTheme.textSecondary),
-                ),
-                Text(
-                  '-${money(order.subtotal + order.shippingFee - order.totalAmount)}',
-                ),
-              ],
+          amountRow('Tạm tính', order.subtotal),
+          amountRow('Phí vận chuyển', order.shippingFee + shippingDiscount),
+          if (shippingDiscount > 0)
+            amountRow('Giảm phí vận chuyển', -shippingDiscount),
+          if (memberDiscount > 0)
+            amountRow(
+              memberPercent > 0
+                  ? 'Giảm giá thành viên (${memberPercent.toStringAsFixed(memberPercent % 1 == 0 ? 0 : 2)}%)'
+                  : 'Giảm giá thành viên',
+              -memberDiscount,
             ),
-          ],
+          if (couponDiscount > 0)
+            amountRow(
+              'Giảm giá voucher',
+              -couponDiscount,
+              background: const Color(0xFFFFC84A),
+            ),
+          if (otherDiscount > 0) amountRow('Giảm giá', -otherDiscount),
           const Padding(
             padding: EdgeInsets.symmetric(vertical: 12),
             child: Divider(height: 1),
@@ -679,7 +707,10 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
     }
 
     if (order.inventoryManaged) {
-      if (context.watch<AuthProvider>().hasRole('ADMIN') &&
+      if (context.watch<AuthProvider>().hasPermission(
+            'ORDER_PAYMENT_SIMULATION_CREATE',
+            legacy: context.watch<AuthProvider>().hasRole('ADMIN'),
+          ) &&
           simulationEnabled &&
           order.status == 'PENDING' &&
           order.paymentStatus == 'PENDING') {
@@ -696,8 +727,12 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
           ),
         );
       }
-      if ((context.watch<AuthProvider>().hasRole('ADMIN') ||
-              context.watch<AuthProvider>().hasRole('SALES')) &&
+      if (context.watch<AuthProvider>().hasPermission(
+            'ORDER_SHIP',
+            legacy:
+                (context.watch<AuthProvider>().hasRole('ADMIN') ||
+                context.watch<AuthProvider>().hasRole('SALES')),
+          ) &&
           order.status == 'CONFIRMED' &&
           order.paymentStatus == 'PAID') {
         actions.add(
@@ -713,8 +748,12 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
           ),
         );
       }
-      if ((context.watch<AuthProvider>().hasRole('ADMIN') ||
-              context.watch<AuthProvider>().hasRole('SALES')) &&
+      if (context.watch<AuthProvider>().hasPermission(
+            'ORDER_DELIVER',
+            legacy:
+                (context.watch<AuthProvider>().hasRole('ADMIN') ||
+                context.watch<AuthProvider>().hasRole('SALES')),
+          ) &&
           order.status == 'SHIPPED' &&
           returns.every(
             (r) => r.status == 'CANCELLED' || r.status == 'REJECTED',
@@ -732,8 +771,12 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
           ),
         );
       }
-      if ((context.watch<AuthProvider>().hasRole('ADMIN') ||
-              context.watch<AuthProvider>().hasRole('SALES')) &&
+      if (context.watch<AuthProvider>().hasPermission(
+            'ORDER_CANCEL',
+            legacy:
+                (context.watch<AuthProvider>().hasRole('ADMIN') ||
+                context.watch<AuthProvider>().hasRole('SALES')),
+          ) &&
           (order.status == 'PENDING' || order.status == 'CONFIRMED')) {
         actions.add(
           _actionButton(
@@ -750,7 +793,10 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
           ),
         );
       }
-      if (context.watch<AuthProvider>().hasRole('SUPERADMIN') &&
+      if (context.watch<AuthProvider>().hasPermission(
+            'PAYMENT_REFUND_CREATE',
+            legacy: context.watch<AuthProvider>().hasRole('ADMIN'),
+          ) &&
           order.vnpayRefundRequired &&
           order.status == 'CANCELLED' &&
           order.paymentStatus == 'REFUND_PENDING') {
@@ -763,7 +809,10 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
           ),
         );
       }
-      if (context.watch<AuthProvider>().hasRole('ADMIN') &&
+      if (context.watch<AuthProvider>().hasPermission(
+            'ORDER_REFUNDED',
+            legacy: context.watch<AuthProvider>().hasRole('ADMIN'),
+          ) &&
           !order.vnpayRefundRequired &&
           order.paymentStatus == 'REFUND_PENDING') {
         actions.add(
@@ -780,8 +829,12 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
           ),
         );
       }
-      if ((context.watch<AuthProvider>().hasRole('ADMIN') ||
-              context.watch<AuthProvider>().hasRole('CUSTOMER_SUPPORT')) &&
+      if (context.watch<AuthProvider>().hasPermission(
+            'ORDER_RETURN_CREATE',
+            legacy:
+                (context.watch<AuthProvider>().hasRole('ADMIN') ||
+                context.watch<AuthProvider>().hasRole('CUSTOMER_SUPPORT')),
+          ) &&
           (order.status == 'SHIPPED' || order.status == 'DELIVERED') &&
           canReturn) {
         actions.add(
@@ -916,7 +969,12 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                     spacing: 8,
                     runSpacing: 8,
                     children: [
-                      if (context.watch<AuthProvider>().hasRole('ADMIN') &&
+                      if (context.watch<AuthProvider>().hasPermission(
+                            'ORDER_RETURN_APPROVE',
+                            legacy: context.watch<AuthProvider>().hasRole(
+                              'ADMIN',
+                            ),
+                          ) &&
                           r.status == 'PENDING')
                         ElevatedButton(
                           onPressed: _busy
@@ -932,7 +990,12 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                           ),
                           child: const Text('Duyệt'),
                         ),
-                      if (context.watch<AuthProvider>().hasRole('ADMIN') &&
+                      if (context.watch<AuthProvider>().hasPermission(
+                            'ORDER_RETURN_REJECT',
+                            legacy: context.watch<AuthProvider>().hasRole(
+                              'ADMIN',
+                            ),
+                          ) &&
                           r.status == 'PENDING')
                         OutlinedButton(
                           onPressed: _busy
@@ -952,7 +1015,12 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                           ),
                           child: const Text('Từ chối'),
                         ),
-                      if (context.watch<AuthProvider>().hasRole('ADMIN') &&
+                      if (context.watch<AuthProvider>().hasPermission(
+                            'ORDER_RETURN_CANCEL',
+                            legacy: context.watch<AuthProvider>().hasRole(
+                              'ADMIN',
+                            ),
+                          ) &&
                           (r.status == 'PENDING' || r.status == 'APPROVED'))
                         OutlinedButton(
                           onPressed: _busy
@@ -968,10 +1036,16 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                                 ),
                           child: const Text('Hủy phiếu'),
                         ),
-                      if ((context.watch<AuthProvider>().hasRole('ADMIN') ||
-                              context.watch<AuthProvider>().hasRole(
-                                'WAREHOUSE',
-                              )) &&
+                      if (context.watch<AuthProvider>().hasPermission(
+                            'ORDER_RETURN_RECEIVE',
+                            legacy:
+                                (context.watch<AuthProvider>().hasRole(
+                                  'ADMIN',
+                                ) ||
+                                context.watch<AuthProvider>().hasRole(
+                                  'WAREHOUSE',
+                                )),
+                          ) &&
                           r.status == 'APPROVED')
                         ElevatedButton(
                           onPressed: _busy
@@ -990,7 +1064,12 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                           ),
                           child: const Text('Nhận hàng'),
                         ),
-                      if (context.watch<AuthProvider>().hasRole('SUPERADMIN') &&
+                      if (context.watch<AuthProvider>().hasPermission(
+                            'PAYMENT_REFUND_RETURN',
+                            legacy: context.watch<AuthProvider>().hasRole(
+                              'ADMIN',
+                            ),
+                          ) &&
                           r.status == 'RECEIVED' &&
                           needsVnpayRefund)
                         ElevatedButton(
@@ -999,7 +1078,12 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                               : () => _openVnpayRefund(order, r),
                           child: const Text('Hoàn tiền VNPay'),
                         ),
-                      if (context.watch<AuthProvider>().hasRole('ADMIN') &&
+                      if (context.watch<AuthProvider>().hasPermission(
+                            'ORDER_RETURN_COMPLETE',
+                            legacy: context.watch<AuthProvider>().hasRole(
+                              'ADMIN',
+                            ),
+                          ) &&
                           r.status == 'RECEIVED' &&
                           !needsVnpayRefund)
                         ElevatedButton(

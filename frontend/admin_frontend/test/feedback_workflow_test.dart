@@ -1,3 +1,4 @@
+import 'package:zella_admin_flutter/widgets/common/searchable_select_field.dart';
 import 'package:zella_admin_flutter/features/feedback/data/repositories/feedback_repository.dart';
 import 'package:material_symbols_icons/symbols.dart';
 import 'package:flutter/material.dart';
@@ -40,6 +41,9 @@ void main() {
     );
     await tester.enterText(field, 'Bản nháp từ chi tiết');
     await tester.tap(find.byTooltip('Đóng'));
+    await tester.pumpAndSettle();
+    expect(find.text('Bỏ thay đổi chưa lưu?'), findsOneWidget);
+    await tester.tap(find.text('Giữ bản nháp và đóng'));
     await tester.pumpAndSettle();
     expect(
       tester.widget<TextFormField>(replyField).controller!.text,
@@ -103,13 +107,13 @@ void main() {
       await tester.tap(find.text('Theo sản phẩm'));
       await tester.pumpAndSettle();
       await tester.tap(
-        find.widgetWithText(DropdownButtonFormField<int>, 'Danh mục cha'),
+        find.widgetWithText(SearchableSelectField<int>, 'Danh mục cha'),
       );
       await tester.pumpAndSettle();
       await tester.tap(find.text('Nữ').last);
       await tester.pumpAndSettle();
       await tester.tap(
-        find.widgetWithText(DropdownButtonFormField<int>, 'Danh mục con'),
+        find.widgetWithText(SearchableSelectField<int>, 'Danh mục con'),
       );
       await tester.pumpAndSettle();
       await tester.tap(find.text('Áo nữ').last);
@@ -127,6 +131,13 @@ void main() {
       expect(p.catalogFilters.parentId, 1);
       expect(p.catalogFilters.categoryId, 11);
       expect(p.catalogIds, [1]);
+      await tester.tap(
+        find.widgetWithText(SearchableSelectField<int>, 'Danh mục con'),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Tất cả danh mục con').last);
+      await tester.pumpAndSettle();
+      expect(p.catalogFilters.categoryId, isNull);
       await tester.tap(find.text('Cần xử lý (12)'));
       await tester.pumpAndSettle();
       expect(p.query, isEmpty);
