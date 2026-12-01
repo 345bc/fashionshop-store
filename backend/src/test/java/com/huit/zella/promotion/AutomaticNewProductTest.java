@@ -17,6 +17,7 @@ class AutomaticNewProductTest {
         var p=new Product();p.setId(1L);p.setCreatedAt(created);
         var c=new Category();c.setIsActive(true);p.setCategory(c);return p;
     }
+
     @Test void automaticDiscountNeedsNoManagedProgramAndExpiresAtSevenDays() {
         var pricing=new PromotionPricingService(repository,clock);
         for(var created:List.of(now,now.minusSeconds(604799))) {
@@ -28,6 +29,7 @@ class AutomaticNewProductTest {
             assertTrue(pricing.offers(List.of(product(created))).isEmpty());
         var hidden=product(now);hidden.setActive(false);assertTrue(pricing.offers(List.of(hidden)).isEmpty());
     }
+
     @Test void selectedOfferOnlyOverridesAutomaticWhenHigherAndNeverStacks() {
         var p=product(now);var c=new Promotion();c.setId(2L);c.setTargetMode("SELECTED");c.getProducts().add(p);
         c.setDiscountPercent(BigDecimal.TEN);when(repository.effective(now)).thenReturn(List.of(c));
@@ -37,6 +39,7 @@ class AutomaticNewProductTest {
         c.setTargetMode("NEW_PRODUCTS");c.setDiscountPercent(new BigDecimal("99"));
         assertEquals(new BigDecimal("5"),pricing.offers(List.of(p)).get(1L).percent());
     }
+
     @Test void automaticProgramsAreHiddenAndCannotBeEditedOrToggledThroughManagement() {
         var legacy=new Promotion();legacy.setId(1L);legacy.setTargetMode("NEW_PRODUCTS");
         when(repository.findAllByOrderByIdDesc()).thenReturn(List.of(legacy));

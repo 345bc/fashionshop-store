@@ -6,9 +6,17 @@ import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.util.List;
 
-public record ReturnOrderSummaryResponse(Long orderId, String orderCode, String recipientName,
-        String recipientPhone, BigDecimal totalAmount, OffsetDateTime latestRequestAt,
-        int totalRequests, int pendingRequests, List<String> statuses) {
+public record ReturnOrderSummaryResponse(
+        Long orderId,
+        String orderCode,
+        String recipientName,
+        String recipientPhone,
+        BigDecimal totalAmount,
+        OffsetDateTime latestRequestAt,
+        int totalRequests,
+        int pendingRequests,
+        List<String> statuses
+) {
     static ReturnOrderSummaryResponse from(Order order, List<ReturnRequest> requests) {
         var latest = requests.stream().map(ReturnRequest::getCreatedAt).max(java.util.Comparator.naturalOrder()).orElseThrow();
         return new ReturnOrderSummaryResponse(order.getId(), order.getCode(), order.getRecipientName(),

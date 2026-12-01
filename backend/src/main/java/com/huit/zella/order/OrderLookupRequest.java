@@ -5,6 +5,11 @@ import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
 public record OrderLookupRequest(
-        @NotBlank @Size(max = 32) String code,
-        @NotBlank @Pattern(regexp = "0[0-9]{9}", message = "Số điện thoại phải có 10 chữ số và bắt đầu bằng 0") String phone
+        @NotBlank(message = "Mã không được để trống")
+        @Size(max = 32, message = "Mã không được vượt quá {max} ký tự")
+        String code,
+
+        @NotBlank(message = "Số điện thoại không được để trống")
+        @Pattern(regexp = "0[0-9]{9}", message = "Số điện thoại phải có 10 chữ số và bắt đầu bằng 0")
+        String phone
 ) {}

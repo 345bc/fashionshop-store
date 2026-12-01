@@ -1,5 +1,7 @@
 package com.huit.zella.dashboard;
 
+import lombok.AccessLevel;
+import lombok.experimental.FieldDefaults;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -8,9 +10,10 @@ import java.time.*;
 import java.util.*;
 import static com.huit.zella.dashboard.DashboardRepository.*;
 
+@FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
 @Service @RequiredArgsConstructor @Transactional(readOnly = true)
 public class DashboardService {
-    private final DashboardRepository repository;
+    DashboardRepository repository;
     private static final List<String> METRICS = List.of("grossGoods","promotionDiscount","voucherDiscount","returnedGoods",
             "cogs","shipping","cashIn","cashOut","createdOrders","deliveredOrders","cancelledOrders","soldQuantity");
 
@@ -49,9 +52,11 @@ public class DashboardService {
         }).forEach(d -> METRICS.forEach(k -> result.put(k,number(result,k).add(number(d,k)))));
         return result;
     }
+
     static BigDecimal number(Map<String,?> values,String key) {
         Object value=values.get(key); return value==null?BigDecimal.ZERO:new BigDecimal(value.toString());
     }
+
     static BigDecimal net(Map<String,?> m) {
         return number(m,"grossGoods").subtract(number(m,"promotionDiscount")).subtract(number(m,"voucherDiscount")).subtract(number(m,"returnedGoods"));
     }
@@ -59,6 +64,7 @@ public class DashboardService {
     private ReportSpec report(String[] columns,int[] money,String sql,String sort,String note) {
         return new ReportSpec(List.of(columns),Arrays.stream(money).boxed().toList(),sql,sort,note);
     }
+
     ReportSpec spec(DashboardQuery q) {
         return switch(q.section()) {
             case overview, revenue -> report(new String[]{"Ngày","Doanh thu thuần hàng","Giá vốn","Lợi nhuận gộp","Thu từ khách","Đã hoàn tiền"},new int[]{1,2,3,4,5},"""

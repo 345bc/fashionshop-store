@@ -1,6 +1,9 @@
 package com.huit.zella.product;
 
 import com.huit.zella.common.exception.BusinessException;
+import lombok.AccessLevel;
+import lombok.experimental.FieldDefaults;
+import lombok.experimental.NonFinal;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -9,29 +12,80 @@ import java.math.*;
 import java.time.*;
 import java.util.*;
 
+@FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
 @Service @RequiredArgsConstructor
 public class BoughtTogetherService {
-    private final BoughtTogetherStore store;
-    private final ProductService products;
-    private final Clock orderClock;
-    private final BoughtTogetherSettingsService settings;
-    private Snapshot cached;
-    private RuleSnapshot cachedRules;
-    private record Snapshot(Instant computedAt,FpGrowth.Model model,int windowDays,BigDecimal minSupport) {}
-    private record RuleSnapshot(Snapshot snapshot,BigDecimal minConfidence,List<FpGrowth.Rule> rules) {}
-    private record Score(long id,FpGrowth.Rule rule) {}
-    public record Item(ProductCardResponse product,int transactions,double support,double confidence,double lift,
-                       List<Long> antecedent,List<Long> consequent) {}
-    public record Result(Instant computedAt,int totalTransactions,List<Item> products) {}
-    public record Status(Instant computedAt,Instant windowFrom,Instant windowTo,int totalTransactions,
-                         int totalProducts,int frequentItemsets,int maximumItemsetSize,int totalRules,
-                         int minimumCount,BoughtTogetherSettingsService.Settings settings) {}
-    public record Preview(String code,String message,int sourceTransactions,int frequentItemsets,int qualifyingRules,Result result,
-                          List<Long> contextProductIds,Map<Long,String> productNames) {}
-    public record FrequentItemset(List<Long> items,int count,double support) {}
-    public record MiningPage<T>(List<T> content,int page,int size,int totalElements,int totalPages) {}
+    BoughtTogetherRepository store;
+    ProductService products;
+    Clock orderClock;
+    CrossSellProductService settings;
+    @NonFinal private Snapshot cached;
+    @NonFinal private RuleSnapshot cachedRules;
+    private record Snapshot(
+            Instant computedAt,
+            FpGrowth.Model model,
+            int windowDays,
+            BigDecimal minSupport
+    ) {}
+    private record RuleSnapshot(
+            Snapshot snapshot,
+            BigDecimal minConfidence,
+            List<FpGrowth.Rule> rules
+    ) {}
+    private record Score(
+            long id,
+            FpGrowth.Rule rule
+    ) {}
+    public record Item(
+            ProductCardResponse product,
+            int transactions,
+            double support,
+            double confidence,
+            double lift,
+            List<Long> antecedent,
+            List<Long> consequent
+    ) {}
+    public record Result(
+            Instant computedAt,
+            int totalTransactions,
+            List<Item> products
+    ) {}
+    public record Status(
+            Instant computedAt,
+            Instant windowFrom,
+            Instant windowTo,
+            int totalTransactions,
+            int totalProducts,
+            int frequentItemsets,
+            int maximumItemsetSize,
+            int totalRules,
+            int minimumCount,
+            CrossSellProductService.Settings settings
+    ) {}
+    public record Preview(
+            String code,
+            String message,
+            int sourceTransactions,
+            int frequentItemsets,
+            int qualifyingRules,
+            Result result,
+            List<Long> contextProductIds,
+            Map<Long,String> productNames
+    ) {}
+    public record FrequentItemset(
+            List<Long> items,
+            int count,
+            double support
+    ) {}
+    public record MiningPage<T>(
+            List<T> content,
+            int page,
+            int size,
+            int totalElements,
+            int totalPages
+    ) {}
 
-    private synchronized Snapshot snapshot(BoughtTogetherSettingsService.Settings config,boolean force) {
+    private synchronized Snapshot snapshot(CrossSellProductService.Settings config,boolean force) {
         Instant now=orderClock.instant();
         if(force || cached==null || now.isBefore(cached.computedAt()) || !now.isBefore(cached.computedAt().plusSeconds(900))
             || cached.windowDays()!=config.windowDays() || cached.minSupport().compareTo(config.minSupport())!=0) {
@@ -41,13 +95,13 @@ public class BoughtTogetherService {
         return cached;
     }
 
-    private synchronized List<FpGrowth.Rule> rules(Snapshot snapshot,BoughtTogetherSettingsService.Settings config) {
+    private synchronized List<FpGrowth.Rule> rules(Snapshot snapshot,CrossSellProductService.Settings config) {
         if(cachedRules==null || cachedRules.snapshot()!=snapshot || cachedRules.minConfidence().compareTo(config.minConfidence())!=0)
             cachedRules=new RuleSnapshot(snapshot,config.minConfidence(),FpGrowth.rules(snapshot.model(),config.minConfidence().doubleValue()));
         return cachedRules.rules();
     }
 
-    private int minimumCount(int transactions,BoughtTogetherSettingsService.Settings config) {
+    private int minimumCount(int transactions,CrossSellProductService.Settings config) {
         return config.minSupport().multiply(BigDecimal.valueOf(transactions)).setScale(0,RoundingMode.CEILING).intValueExact();
     }
 
@@ -57,7 +111,7 @@ public class BoughtTogetherService {
         return new TreeSet<>(ids);
     }
 
-    private List<FpGrowth.Rule> matchingRules(Snapshot snapshot,Set<Long> context,BoughtTogetherSettingsService.Settings config) {
+    private List<FpGrowth.Rule> matchingRules(Snapshot snapshot,Set<Long> context,CrossSellProductService.Settings config) {
         return rules(snapshot,config).stream().filter(r->context.containsAll(r.antecedent()))
             .filter(r->r.consequent().stream().anyMatch(id->!context.contains(id)))
             .filter(r->r.lift()>config.minLift().doubleValue()).toList();

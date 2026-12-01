@@ -55,7 +55,7 @@ class PopularPostTest {
 
     @Test void acceptedViewWritesAnEventAndCleanupKeepsMoreThanSevenDays() {
         var jdbc=mock(JdbcTemplate.class);
-        var store=new PostViewStore(jdbc);
+        var store=new PostViewRepository(jdbc);
         var now=Instant.parse("2026-10-16T09:30:00Z");
         store.counted(3L,"browser",now);
         verify(jdbc).update("INSERT INTO post_view_events(post_id,counted_at) VALUES (?,?)",3L,now.atOffset(ZoneOffset.UTC));

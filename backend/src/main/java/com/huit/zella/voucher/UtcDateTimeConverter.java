@@ -12,6 +12,7 @@ public class UtcDateTimeConverter implements AttributeConverter<LocalDateTime, I
     @Override public Instant convertToDatabaseColumn(LocalDateTime value) {
         return value == null ? null : value.toInstant(ZoneOffset.UTC);
     }
+
     @Override public LocalDateTime convertToEntityAttribute(Instant value) {
         return value == null ? null : LocalDateTime.ofInstant(value, ZoneOffset.UTC);
     }

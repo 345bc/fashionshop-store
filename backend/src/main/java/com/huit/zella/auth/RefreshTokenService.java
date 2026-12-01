@@ -1,5 +1,7 @@
 package com.huit.zella.auth;
 
+import lombok.AccessLevel;
+import lombok.experimental.FieldDefaults;
 import com.huit.zella.common.exception.BusinessException;
 import jakarta.servlet.http.Cookie;
 import jakarta.servlet.http.HttpServletRequest;
@@ -21,18 +23,19 @@ import java.util.Arrays;
 import java.util.Base64;
 import java.util.HexFormat;
 
+@FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
 @Service @Profile("jwt-auth")
 public class RefreshTokenService {
     static final String COOKIE_NAME = "REFRESH_TOKEN";
     private static final Duration CONCURRENT_WINDOW = Duration.ofSeconds(10);
-    private final RefreshSessionRepository sessions;
-    private final UserRepository users;
-    private final UserService userService;
-    private final JwtAccessTokenService accessTokens;
-    private final byte[] rotationKey;
-    private final Duration ttl;
-    private final boolean secure;
-    private final SecureRandom random = new SecureRandom();
+    RefreshSessionRepository sessions;
+    UserRepository users;
+    UserService userService;
+    JwtAccessTokenService accessTokens;
+    byte[] rotationKey;
+    Duration ttl;
+    boolean secure;
+    SecureRandom random = new SecureRandom();
 
     public RefreshTokenService(RefreshSessionRepository sessions, UserRepository users, UserService userService,
             JwtAccessTokenService accessTokens, @Value("${app.auth.jwt.secret}") String secret,
@@ -111,22 +114,27 @@ public class RefreshTokenService {
     }
 
     public void clearCookie(HttpServletResponse response) { writeCookie(response, "", Duration.ZERO); }
+
     private BusinessException invalid(HttpServletResponse response) {
         accessTokens.clearLoginCookie(response); clearCookie(response);
         return new BusinessException(HttpStatus.UNAUTHORIZED, "REFRESH_INVALID", "Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.");
     }
+
     private void writeCookie(HttpServletResponse response, String token, Duration age) {
         response.addHeader("Set-Cookie", ResponseCookie.from(COOKIE_NAME, token).httpOnly(true).secure(secure)
                 .sameSite("Lax").path("/").maxAge(age).build().toString());
     }
+
     private String readCookie(HttpServletRequest request) {
         return Arrays.stream(request.getCookies() == null ? new Cookie[0] : request.getCookies())
                 .filter(cookie -> COOKIE_NAME.equals(cookie.getName())).map(Cookie::getValue).findFirst().orElse(null);
     }
+
     static String hash(String token) {
         try { return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(token.getBytes(StandardCharsets.UTF_8))); }
         catch (java.security.NoSuchAlgorithmException exception) { throw new IllegalStateException(exception); }
     }
+
     private String successor(String token) {
         try {
             Mac mac = Mac.getInstance("HmacSHA256"); mac.init(new SecretKeySpec(rotationKey, "HmacSHA256"));

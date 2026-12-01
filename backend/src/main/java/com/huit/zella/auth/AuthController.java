@@ -4,10 +4,9 @@ import com.huit.zella.common.api.ApiResponse;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.AccessLevel;
-import lombok.RequiredArgsConstructor;
-import org.springframework.beans.factory.annotation.Value;
-import org.springframework.beans.factory.ObjectProvider;
 import lombok.experimental.FieldDefaults;
+import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.ResponseCookie;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.web.authentication.logout.SecurityContextLogoutHandler;
@@ -20,16 +19,17 @@ import org.springframework.web.bind.annotation.RestController;
 import java.time.Duration;
 import java.util.Map;
 
+@FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
 @RestController
 @RequestMapping("/api/v1/auth")
 public class AuthController {
     UserService userService;
-    private final boolean secureJwtCookie;
-    private final ObjectProvider<RefreshTokenService> refreshTokens;
+    boolean secureJwtCookie;
+    ObjectProvider<RefreshTokenService> refreshTokens;
 
     public AuthController(
             UserService userService,
-            @Value("${app.auth.jwt.cookie-secure:false}") boolean secureJwtCookie,
+            @Value("${app.auth.jwt.cookie-secure}") boolean secureJwtCookie,
             ObjectProvider<RefreshTokenService> refreshTokens
     ) {
         this.userService = userService;
@@ -58,7 +58,10 @@ public class AuthController {
             Authentication authentication
     ) {
         RefreshTokenService service = refreshTokens.getIfAvailable();
-        if (service != null) { service.revoke(request); service.clearCookie(response); }
+        if (service != null) {
+            service.revoke(request);
+            service.clearCookie(response);
+        }
         new SecurityContextLogoutHandler().logout(request, response, authentication);
         response.addHeader("Set-Cookie", ResponseCookie.from(JwtAccessTokenService.COOKIE_NAME, "")
                 .httpOnly(true)

@@ -55,6 +55,7 @@ public final class PostContent {
                     && uri.getHost() != null && uri.getRawUserInfo() == null && value.length() <= 2000;
         } catch (IllegalArgumentException e) { return false; }
     }
+
     private static BusinessException invalid() {
         return new BusinessException(HttpStatus.BAD_REQUEST, "INVALID_POST_CONTENT", "Nội dung bài viết không hợp lệ; liên kết và ảnh phải dùng URL http hoặc https");
     }

@@ -54,6 +54,7 @@ public class ProductService {
         if(!product.isActive() || !Boolean.TRUE.equals(product.getCategory().getIsActive())) throw new BusinessException(HttpStatus.NOT_FOUND,"PRODUCT_NOT_FOUND","Không tìm thấy sản phẩm");
         return reviewRepository.findByProductIdAndHiddenFalse(productId,pageable).map(this::toReview);
     }
+
     private ProductDetailResponse.ReviewItem toReview(com.huit.zella.review.ProductReview review) {
         return new ProductDetailResponse.ReviewItem(review.getId(),review.getCustomer().getFullName(),review.getRating(),review.getComment(),
                 review.getOrderItem().getVariant().getColor().getName(),review.getOrderItem().getVariant().getSize().getName(),review.getCreatedAt(),review.getAdminReply(),review.getRepliedAt());
@@ -393,14 +394,14 @@ public class ProductService {
     }
 
     @Transactional
-    public ProductResponse create(CreateProductRequest request) {
+    public ProductResponse create(ProductRequest request) {
         Product product = new Product();
         apply(product, request, false);
         return ProductResponse.from(productRepository.save(product));
     }
 
     @Transactional(isolation = Isolation.SERIALIZABLE)
-    public ProductResponse update(Long id, CreateProductRequest request) {
+    public ProductResponse update(Long id, ProductRequest request) {
         Product product = requireProduct(id);
         boolean ordered = hasOrders(id);
         ensureNameAllowed(product, request.name().trim(), ordered);
@@ -447,7 +448,7 @@ public class ProductService {
         }
     }
 
-    private void apply(Product product, CreateProductRequest request, boolean ordered) {
+    private void apply(Product product, ProductRequest request, boolean ordered) {
         Category category = categoryRepository.findByIdAndIsActiveTrue(request.categoryId())
                 .orElseThrow(() -> new BusinessException(HttpStatus.CONFLICT,
                         "CATEGORY_NOT_FOUND_OR_INACTIVE", "Category not found or inactive"));

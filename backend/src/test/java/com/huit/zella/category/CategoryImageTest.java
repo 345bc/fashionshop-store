@@ -48,7 +48,7 @@ class CategoryImageTest {
         CategoryRepository repository = mock(CategoryRepository.class);
         CategoryService service = new CategoryService(repository, mock(ProductRepository.class), mock(ProductImageFileStorage.class));
         when(repository.save(any(Category.class))).thenAnswer(invocation -> invocation.getArgument(0));
-        CategoryResponse response = service.create(new CreateCategoryRequest("Nữ", null, true, "https://images/category.png"));
+        CategoryResponse response = service.create(new CategoryRequest("Nữ", null, true, "https://images/category.png"));
         assertEquals("https://images/category.png", response.imageUrl());
         Category category = new Category(); category.setImageUrl(response.imageUrl());
         assertEquals(response.imageUrl(), CategorySummaryResponse.from(category).imageUrl());

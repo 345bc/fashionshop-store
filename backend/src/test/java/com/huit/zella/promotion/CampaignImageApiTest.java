@@ -51,6 +51,7 @@ class CampaignImageApiTest {
 
     @Configuration @EnableMethodSecurity static class Security {
         @Bean ProductImageFileStorage storage() { return mock(ProductImageFileStorage.class); }
+
         @Bean CampaignImageController controller(ProductImageFileStorage storage) { return new CampaignImageController(storage); }
     }
 
@@ -71,8 +72,9 @@ class CampaignImageApiTest {
             }
         } finally { SecurityContextHolder.clearContext(); }
     }
+
     private void authenticate(String role) {
         SecurityContextHolder.getContext().setAuthentication(UsernamePasswordAuthenticationToken.authenticated(
-                "tester", "", List.of(new SimpleGrantedAuthority("ROLE_" + role))));
+                "tester", "", ("MARKETING".equals(role) || "ADMIN".equals(role) ? List.of(new SimpleGrantedAuthority("CAMPAIGN_IMAGE_CREATE")) : List.of())));
     }
 }

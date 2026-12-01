@@ -2,10 +2,22 @@ package com.huit.zella.post;
 
 import java.time.Instant;
 
-public record PostResponse(Long id, Long categoryId, String categoryName, Long authorId,
-                           String title, String slug, String summary, String thumbnail, String content,
-                           PostStatus status,
-                           int viewCount, Instant publishedAt, Instant createdAt, Instant updatedAt) {
+public record PostResponse(
+        Long id,
+        Long categoryId,
+        String categoryName,
+        Long authorId,
+        String title,
+        String slug,
+        String summary,
+        String thumbnail,
+        String content,
+        PostStatus status,
+        int viewCount,
+        Instant publishedAt,
+        Instant createdAt,
+        Instant updatedAt
+) {
     static PostResponse from(Post p, boolean detail) {
         return from(p, detail, p.getViewCount());
     }

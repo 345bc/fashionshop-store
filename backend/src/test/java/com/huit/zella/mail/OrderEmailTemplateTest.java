@@ -1,5 +1,7 @@
 package com.huit.zella.mail;
 
+import lombok.AccessLevel;
+import lombok.experimental.FieldDefaults;
 import com.huit.zella.order.*;
 import org.junit.jupiter.api.Test;
 import java.math.BigDecimal;
@@ -7,8 +9,9 @@ import java.nio.file.*;
 import java.time.LocalDateTime;
 import static org.junit.jupiter.api.Assertions.*;
 
+@FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
 class OrderEmailTemplateTest {
-    private final OrderEmailTemplate template = new OrderEmailTemplate("https://fashionshop-store.vercel.app");
+    OrderEmailTemplate template = new OrderEmailTemplate("https://fashionshop-store.vercel.app");
 
     private Order sample() {
         Order order = new Order(); order.setCode("ORD-12665E6454B4488082880F285774");

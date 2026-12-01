@@ -4,12 +4,35 @@ import java.time.Instant;
 import java.util.List;
 
 public record AdminReviewResponse(
-        Long id, Long productId, Long orderId, Long orderItemId, Long customerId,
-        int rating, String customerName, String customerEmail, String productName,
-        String sku, String orderCode, String comment, Instant createdAt,
-        boolean hidden, String adminReply, Instant repliedAt, String moderationReason,
-        Long parentId, String parent, Long categoryId, String category, List<History> history) {
-    public record History(String action, String actor, String note, Instant createdAt) {}
+        Long id,
+        Long productId,
+        Long orderId,
+        Long orderItemId,
+        Long customerId,
+        int rating,
+        String customerName,
+        String customerEmail,
+        String productName,
+        String sku,
+        String orderCode,
+        String comment,
+        Instant createdAt,
+        boolean hidden,
+        String adminReply,
+        Instant repliedAt,
+        String moderationReason,
+        Long parentId,
+        String parent,
+        Long categoryId,
+        String category,
+        List<History> history
+) {
+    public record History(
+            String action,
+            String actor,
+            String note,
+            Instant createdAt
+    ) {}
 
     static AdminReviewResponse from(ProductReview r) {
         var p = r.getProduct();

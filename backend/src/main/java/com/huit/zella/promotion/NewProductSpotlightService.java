@@ -1,27 +1,42 @@
 package com.huit.zella.promotion;
 
+import lombok.AccessLevel;
+import lombok.experimental.FieldDefaults;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import java.time.*;
 import java.util.Comparator;
 import java.util.List;
+import java.util.ArrayList;
 import com.huit.zella.product.ProductService;
 import com.huit.zella.product.ProductCardResponse;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 
+@FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
 @Service @RequiredArgsConstructor
 public class NewProductSpotlightService {
-    private final PromotionRepository promotions;
-    private final Clock orderClock;
-    private final ProductService products;
+    PromotionRepository promotions;
+    Clock orderClock;
+    ProductService products;
 
-    public record Spotlight(String campaignName, String title, String description,
-                            String imageUrl, Instant startsAt, Instant endsAt, List<ProductCardResponse> products,
-                            Long id, String targetMode) {}
+    public record Spotlight(
+            String campaignName,
+            String title,
+            String description,
+            String imageUrl,
+            Instant startsAt,
+            Instant endsAt,
+            List<ProductCardResponse> products,
+            Long id,
+            String targetMode
+    ) {}
 
-    public record CampaignOption(Long id, String name) {}
+    public record CampaignOption(
+            Long id,
+            String name
+    ) {}
 
     @Transactional(readOnly = true)
     public List<CampaignOption> catalogCampaigns() {
@@ -34,7 +49,7 @@ public class NewProductSpotlightService {
     public List<Spotlight> list() {
         Instant now=orderClock.instant();
         var page=PageRequest.of(0,12,Sort.by(Sort.Order.desc("createdAt"),Sort.Order.desc("id")));
-        var result=new java.util.ArrayList<Spotlight>();
+        var result=new ArrayList<Spotlight>();
         var campaigns=promotions.effective(now).stream()
                 .filter(c->"SELECTED".equals(c.getTargetMode()) && c.isDisplay() && c.isActive() && !c.getStartsAt().isAfter(now) && c.getEndsAt().isAfter(now)
                         && c.getImageUrl()!=null && !c.getImageUrl().isBlank())

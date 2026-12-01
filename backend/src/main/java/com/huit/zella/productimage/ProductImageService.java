@@ -38,7 +38,7 @@ public class ProductImageService {
     }
 
     @Transactional
-    public ProductImageResponse create(CreateProductImageRequest request) {
+    public ProductImageResponse create(ProductImageRequest request) {
         ProductImage image = new ProductImage();
         image.setProduct(requireProductForUpdate(request.productId()));
         apply(image, request);
@@ -46,7 +46,7 @@ public class ProductImageService {
     }
 
     @Transactional
-    public ProductImageResponse update(Long id, CreateProductImageRequest request) {
+    public ProductImageResponse update(Long id, ProductImageRequest request) {
         ProductImage image = requireImage(id);
         image.setProduct(requireProductForUpdate(request.productId()));
         apply(image, request);
@@ -82,7 +82,7 @@ public class ProductImageService {
         }
     }
 
-    private void apply(ProductImage image, CreateProductImageRequest request) {
+    private void apply(ProductImage image, ProductImageRequest request) {
         if (request.isPrimary()) {
             imageRepository.findByProductIdAndIsPrimaryTrue(request.productId())
                     .filter(previous -> !previous.getId().equals(image.getId()))

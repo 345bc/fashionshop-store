@@ -32,15 +32,21 @@ class RefundApiTest {
     @Configuration @EnableWebMvc @EnableWebSecurity @EnableMethodSecurity
     static class Config implements WebMvcConfigurer {
         @Bean VnPayRefundService refunds() { return mock(VnPayRefundService.class); }
+
         @Bean ReturnService returns() { return mock(ReturnService.class); }
+
         @Bean VnPayRefundController refundController(VnPayRefundService service) { return new VnPayRefundController(service); }
+
         @Bean ReturnController returnController(ReturnService service) { return new ReturnController(service); }
+
         @Bean GlobalExceptionHandler errors() { return new GlobalExceptionHandler(); }
+
         @Bean SecurityFilterChain security(HttpSecurity http) throws Exception {
             return http.authorizeHttpRequests(auth -> auth.anyRequest().authenticated())
                 .exceptionHandling(errors -> errors.authenticationEntryPoint((request, response, cause) -> response.sendError(401)))
                 .build();
         }
+
         @Override public void addArgumentResolvers(List<HandlerMethodArgumentResolver> resolvers) {
             resolvers.add(new AuthenticationPrincipalArgumentResolver());
         }
@@ -51,7 +57,9 @@ class RefundApiTest {
         refunds = context.getBean(VnPayRefundService.class);
         mvc = MockMvcBuilders.webAppContextSetup(context).apply(springSecurity()).build();
     }
+
     @AfterEach void close() { context.close(); }
+
     @Test void rejectsAnonymousNonAdminAndMissingCsrf() throws Exception {
         String path = "/api/v1/order/1/vnpay-refund";
         mvc.perform(post(path).with(csrf()).contentType("application/json").content("{\"note\":\"Hoàn\"}")).andExpect(status().isUnauthorized());
@@ -61,6 +69,7 @@ class RefundApiTest {
             .contentType("application/json").content("{\"note\":\"Hoàn\"}")).andExpect(status().isForbidden());
         verifyNoInteractions(refunds);
     }
+
     @Test void validatesRefundNoteIdAndMalformedJsonBeforeService() throws Exception {
         for (String body : List.of("{}", "{\"note\":\" \"}", "{\"note\":\"" + "x".repeat(401) + "\"}", "not-json")) {
             mvc.perform(post("/api/v1/order/1/vnpay-refund").with(user("admin").roles("ADMIN")).with(csrf())
@@ -71,6 +80,7 @@ class RefundApiTest {
             .andExpect(jsonPath("code").value("VALIDATION_ERROR"));
         verifyNoInteractions(refunds);
     }
+
     @Test void validatesReturnPagingAndNestedNullItems() throws Exception {
         mvc.perform(get("/api/v1/order-return/management?page=-1").with(user("admin").roles("ADMIN")))
             .andExpect(status().isBadRequest());
@@ -81,9 +91,10 @@ class RefundApiTest {
             .andExpect(status().isBadRequest());
         verifyNoInteractions(context.getBean(ReturnService.class));
     }
+
     @Test void forwardsAuthenticatedAdminIdentityAndReturnTarget() throws Exception {
-        CurrentUser principal = new CurrentUser(9L, "admin@test.test", "admin", List.of("ROLE_ADMIN"));
-        var authentication = new UsernamePasswordAuthenticationToken(principal, "N/A", List.of(new SimpleGrantedAuthority("ROLE_ADMIN")));
+        CurrentUser principal = new CurrentUser(9L, "admin@test.test", "admin", List.of("ADMIN"));
+        var authentication = new UsernamePasswordAuthenticationToken(principal, "N/A", List.of(new SimpleGrantedAuthority("PAYMENT_REFUND_RETURN")));
         mvc.perform(post("/api/v1/order-return/10/vnpay-refund").with(authentication(authentication)).with(csrf())
             .contentType("application/json").content("{\"note\":\"Hàng đã nhận\"}"))
             .andExpect(status().isOk());

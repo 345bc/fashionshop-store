@@ -35,14 +35,14 @@ public class SupplierService {
     }
 
     @Transactional
-    public SupplierResponse create(CreateSupplierRequest request) {
+    public SupplierResponse create(SupplierRequest request) {
         Supplier supplier = new Supplier();
         apply(supplier, request);
         return SupplierResponse.from(supplierRepository.save(supplier));
     }
 
     @Transactional
-    public SupplierResponse update(Long id, CreateSupplierRequest request) {
+    public SupplierResponse update(Long id, SupplierRequest request) {
         Supplier supplier = requireSupplier(id);
         apply(supplier, request);
         return SupplierResponse.from(supplierRepository.save(supplier));
@@ -62,7 +62,7 @@ public class SupplierService {
                 new BusinessException(HttpStatus.NOT_FOUND, "SUPPLIER_NOT_FOUND", "Supplier not found"));
     }
 
-    private void apply(Supplier supplier, CreateSupplierRequest request) {
+    private void apply(Supplier supplier, SupplierRequest request) {
         String code = GenerateCode.generate("NCC");
         if (code != null && (supplier.getId() == null
                 ? supplierRepository.existsByCodeIgnoreCase(code)

@@ -1,5 +1,7 @@
 package com.huit.zella.productimage;
 
+import lombok.AccessLevel;
+import lombok.experimental.FieldDefaults;
 import com.huit.zella.product.Product;
 import com.huit.zella.product.ProductRepository;
 import org.junit.jupiter.api.Test;
@@ -9,11 +11,12 @@ import java.util.Optional;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.mockito.Mockito.*;
 
+@FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
 class ProductImageServiceTest {
-    private final ProductImageRepository images = mock(ProductImageRepository.class);
-    private final ProductRepository products = mock(ProductRepository.class);
-    private final ProductImageFileStorage storage = mock(ProductImageFileStorage.class);
-    private final ProductImageService service = new ProductImageService(images, products, storage);
+    ProductImageRepository images = mock(ProductImageRepository.class);
+    ProductRepository products = mock(ProductRepository.class);
+    ProductImageFileStorage storage = mock(ProductImageFileStorage.class);
+    ProductImageService service = new ProductImageService(images, products, storage);
 
     @Test
     void makingImagePrimaryClearsPreviousPrimary() {
@@ -26,7 +29,7 @@ class ProductImageServiceTest {
         when(images.findByProductIdAndIsPrimaryTrue(3L)).thenReturn(Optional.of(previous));
         when(images.save(any(ProductImage.class))).thenAnswer(call -> call.getArgument(0));
 
-        service.create(new CreateProductImageRequest(3L, " https://example.com/shirt.jpg ", true, 0));
+        service.create(new ProductImageRequest(3L, " https://example.com/shirt.jpg ", true, 0));
 
         assertFalse(previous.isPrimary());
         verify(images).save(argThat(image -> image.isPrimary()

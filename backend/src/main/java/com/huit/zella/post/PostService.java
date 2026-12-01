@@ -1,6 +1,8 @@
 package com.huit.zella.post;
 
 import com.huit.zella.common.exception.BusinessException;
+import lombok.AccessLevel;
+import lombok.experimental.FieldDefaults;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -12,12 +14,13 @@ import java.time.Instant;
 import java.text.Normalizer;
 import java.util.*;
 
+@FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
 @Service
 @RequiredArgsConstructor
 @Transactional(readOnly = true)
 public class PostService {
-    private final PostRepository posts;
-    private final PostCategoryRepository categories;
+    PostRepository posts;
+    PostCategoryRepository categories;
 
     public Page<PostResponse> list(boolean admin, String q, Long categoryId, PostStatus status, int page, int size) {
         Instant now = Instant.now();

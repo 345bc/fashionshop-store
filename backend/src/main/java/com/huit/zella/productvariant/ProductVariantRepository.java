@@ -27,15 +27,19 @@ public interface ProductVariantRepository extends JpaRepository<ProductVariant, 
 
     @Query("select v from ProductVariant v join fetch v.product p join fetch p.category join fetch v.size join fetch v.color where v.id in :ids")
     List<ProductVariant> findCartVariants(@Param("ids") List<Long> ids);
+
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select variant from ProductVariant variant where variant.id = :id")
     Optional<ProductVariant> findByIdForInventoryUpdate(@Param("id") Long id);
+
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select variant from ProductVariant variant where variant.id = :id")
     Optional<ProductVariant> findByIdForImageUpdate(@Param("id") Long id);
 
     boolean existsBySizeId(Integer sizeId);
+
     boolean existsByColorId(Integer colorId);
+
     boolean existsBySkuIgnoreCase(String sku);
 
     boolean existsBySkuIgnoreCaseAndIdNot(String sku, Long id);
@@ -75,7 +79,6 @@ public interface ProductVariantRepository extends JpaRepository<ProductVariant, 
             from ProductVariant v
             """)
     InventoryStockAlerts countInventoryStockAlerts(@Param("lowStockThreshold") int lowStockThreshold);
-
 
     @Query("""
         select v from ProductVariant v

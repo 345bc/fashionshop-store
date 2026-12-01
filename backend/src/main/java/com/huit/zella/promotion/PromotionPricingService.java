@@ -5,16 +5,22 @@ import java.math.*;
 import java.time.*;
 import java.time.temporal.ChronoUnit;
 import java.util.*;
+import lombok.AccessLevel;
+import lombok.experimental.FieldDefaults;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+@FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
 @Service @RequiredArgsConstructor
 public class PromotionPricingService {
-    private final PromotionRepository repository;
-    private final Clock orderClock;
+    PromotionRepository repository;
+    Clock orderClock;
 
-    public record Offer(Long promotionId, BigDecimal percent) {
+    public record Offer(
+            Long promotionId,
+            BigDecimal percent
+    ) {
         public BigDecimal price(BigDecimal original) {
             BigDecimal discounted = original.subtract(original.multiply(percent).divide(new BigDecimal("100"),0,RoundingMode.DOWN));
             if (original.compareTo(new BigDecimal("1000")) < 0) return discounted;
@@ -46,6 +52,7 @@ public class PromotionPricingService {
         }
         return result;
     }
+
     public BigDecimal price(Product product,BigDecimal original,Map<Long,Offer> offers) {
         Offer offer=offers.get(product.getId());
         return offer==null?original:offer.price(original);

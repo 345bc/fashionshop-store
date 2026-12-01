@@ -1,15 +1,18 @@
 package com.huit.zella.category;
 
 import com.huit.zella.productimage.ProductImageFileStorage;
+import lombok.AccessLevel;
+import lombok.experimental.FieldDefaults;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 
+@FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
 @Service
 @RequiredArgsConstructor
 public class CategoryImageUploadService {
-    private final CategoryService categoryService;
-    private final ProductImageFileStorage storage;
+    CategoryService categoryService;
+    ProductImageFileStorage storage;
 
     public CategoryResponse upload(Long id, MultipartFile file) {
         categoryService.get(id);

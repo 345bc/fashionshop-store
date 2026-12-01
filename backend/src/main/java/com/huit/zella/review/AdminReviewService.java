@@ -1,6 +1,8 @@
 package com.huit.zella.review;
 
 import com.huit.zella.common.exception.BusinessException;
+import lombok.AccessLevel;
+import lombok.experimental.FieldDefaults;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.*;
 import org.springframework.http.HttpStatus;
@@ -8,9 +10,10 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import java.time.Instant;
 
+@FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
 @Service @RequiredArgsConstructor @Transactional(readOnly = true)
 public class AdminReviewService {
-    private final ProductReviewRepository reviews;
+    ProductReviewRepository reviews;
 
     public Page<AdminReviewResponse> list(Pageable page) {
         return reviews.findAll(page).map(AdminReviewResponse::from);

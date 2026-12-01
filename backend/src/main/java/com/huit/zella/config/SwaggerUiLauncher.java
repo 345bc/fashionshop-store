@@ -1,5 +1,7 @@
 package com.huit.zella.config;
 
+import lombok.AccessLevel;
+import lombok.experimental.FieldDefaults;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
@@ -11,13 +13,14 @@ import java.awt.*;
 import java.net.URI;
 
 /** Opens Swagger UI only when a local developer explicitly enables it. */
+@FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
 @Component
 class SwaggerUiLauncher {
 
     private static final Logger log = LoggerFactory.getLogger(SwaggerUiLauncher.class);
 
-    private final boolean autoOpen;
-    private final int serverPort;
+    boolean autoOpen;
+    int serverPort;
 
     SwaggerUiLauncher(
             @Value("${app.swagger.auto-open:false}") boolean autoOpen,

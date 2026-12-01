@@ -1,5 +1,7 @@
 package com.huit.zella.auth;
 
+import lombok.AccessLevel;
+import lombok.experimental.FieldDefaults;
 import com.nimbusds.jose.jwk.source.ImmutableSecret;
 import com.nimbusds.jose.proc.SecurityContext;
 import jakarta.servlet.http.HttpServletResponse;
@@ -16,24 +18,25 @@ import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.time.Instant;
 
+@FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
 @Service
 @Profile("jwt-auth")
 public class JwtAccessTokenService {
     static final String COOKIE_NAME = "ACCESS_TOKEN";
 
-    private final UserRepository users;
+    UserRepository users;
     private long accountVersion(Long id) { return users.findById(id).orElseThrow().getAuthVersion(); }
-    private final SecretKey secretKey;
-    private final JwtEncoder encoder;
-    private final JwtDecoder decoder;
-    private final String issuer;
-    private final Duration tokenTtl;
-    private final boolean secureCookie;
+    SecretKey secretKey;
+    JwtEncoder encoder;
+    JwtDecoder decoder;
+    String issuer;
+    Duration tokenTtl;
+    boolean secureCookie;
 
     JwtAccessTokenService(
             UserRepository users,
             @Value("${app.auth.jwt.secret}") String secret,
-            @Value("${app.auth.jwt.issuer:fresher-core}") String issuer,
+            @Value("${app.auth.jwt.issuer}") String issuer,
             @Value("${app.auth.jwt.access-token-minutes:30}") long tokenMinutes,
             @Value("${app.auth.jwt.cookie-secure:false}") boolean secureCookie
     ) {

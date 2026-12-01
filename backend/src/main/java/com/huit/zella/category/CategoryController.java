@@ -33,6 +33,8 @@ public class CategoryController {
     public ApiResponse<PageResponse<CategoryResponse>> list(
             @RequestParam(required = false) String q,
             @RequestParam(required = false) Boolean active,
+            @RequestParam(required = false) Long parentId,
+            @RequestParam(defaultValue = "false") boolean rootOnly,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int size
     ) {
@@ -40,6 +42,8 @@ public class CategoryController {
         return ApiResponse.success(PageResponse.from(categoryService.list(
                 q,
                 active,
+                parentId,
+                rootOnly,
                 PageRequest.of(Math.max(page, 0), safeSize, Sort.by(Sort.Direction.DESC, "id"))
         )));
     }
@@ -54,32 +58,32 @@ public class CategoryController {
         return ApiResponse.success(categoryService.get(id));
     }
 
-    @PreAuthorize("hasAnyRole('ADMIN')")
+    @PreAuthorize("hasAuthority('CATEGORY_CREATE')")
     @PostMapping
-    public ResponseEntity<ApiResponse<CategoryResponse>> create(@Valid @RequestBody CreateCategoryRequest request) {
+    public ResponseEntity<ApiResponse<CategoryResponse>> create(@Valid @RequestBody CategoryRequest request) {
         return ResponseEntity.status(HttpStatus.CREATED).body(ApiResponse.success(categoryService.create(request)));
     }
 
-    @PreAuthorize("hasAnyRole('ADMIN')")
+    @PreAuthorize("hasAuthority('CATEGORY_EDIT')")
     @PutMapping("/{id}")
-    public ApiResponse<CategoryResponse> update(@PathVariable Long id, @Valid @RequestBody CreateCategoryRequest request) {
+    public ApiResponse<CategoryResponse> update(@PathVariable Long id, @Valid @RequestBody CategoryRequest request) {
         return ApiResponse.success(categoryService.update(id, request));
     }
 
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("hasAuthority('CATEGORY_DELETE')")
     @DeleteMapping("/{id}")
     public ApiResponse<Void> delete(@PathVariable Long id) {
         categoryService.delete(id);
         return ApiResponse.success(null);
     }
 
-    @PreAuthorize("hasAnyRole('ADMIN')")
+    @PreAuthorize("hasAuthority('CATEGORY_IMAGE_UPLOAD')")
     @PostMapping(value = "/{id}/image", consumes = "multipart/form-data")
     public ApiResponse<CategoryResponse> uploadImage(@PathVariable Long id, @RequestParam("file") MultipartFile file) {
         return ApiResponse.success(categoryImageUploadService.upload(id, file));
     }
 
-    @PreAuthorize("hasAnyRole('ADMIN')")
+    @PreAuthorize("hasAuthority('CATEGORY_IMAGE_REMOVE')")
     @DeleteMapping("/{id}/image")
     public ApiResponse<CategoryResponse> removeImage(@PathVariable Long id) {
         return ApiResponse.success(categoryService.replaceImage(id, null));

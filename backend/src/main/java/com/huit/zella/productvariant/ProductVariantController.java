@@ -20,7 +20,7 @@ import org.springframework.web.bind.annotation.*;
 public class ProductVariantController {
     ProductVariantService productVariantService;
 
-    @PreAuthorize("hasAnyRole('ADMIN','SALES','WAREHOUSE','MARKETING')")
+    @PreAuthorize("hasAuthority('PRODUCT_VARIANT_VIEW')")
     @GetMapping
     public ApiResponse<PageResponse<ProductVariantResponse>> list(
             @RequestParam(required = false) String q,
@@ -41,31 +41,31 @@ public class ProductVariantController {
         )));
     }
 
-    @PreAuthorize("hasAnyRole('ADMIN','SALES','WAREHOUSE','MARKETING')")
+    @PreAuthorize("hasAuthority('PRODUCT_VARIANT_DETAIL')")
     @GetMapping("/{id}")
     public ApiResponse<ProductVariantResponse> get(@PathVariable Long id) {
         return ApiResponse.success(productVariantService.get(id));
     }
 
-    @PreAuthorize("hasAnyRole('ADMIN','WAREHOUSE')")
+    @PreAuthorize("hasAuthority('PRODUCT_VARIANT_CREATE')")
     @PostMapping
     public ResponseEntity<ApiResponse<ProductVariantResponse>> create(
-            @Valid @RequestBody CreateProductVariantRequest request
+            @Valid @RequestBody ProductVariantRequest request
     ) {
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(ApiResponse.success(productVariantService.create(request)));
     }
 
-    @PreAuthorize("hasAnyRole('ADMIN','WAREHOUSE')")
+    @PreAuthorize("hasAuthority('PRODUCT_VARIANT_EDIT')")
     @PutMapping("/{id}")
     public ApiResponse<ProductVariantResponse> update(
             @PathVariable Long id,
-            @Valid @RequestBody CreateProductVariantRequest request
+            @Valid @RequestBody ProductVariantRequest request
     ) {
         return ApiResponse.success(productVariantService.update(id, request));
     }
 
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("hasAuthority('PRODUCT_VARIANT_DELETE')")
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void delete(@PathVariable Long id) {

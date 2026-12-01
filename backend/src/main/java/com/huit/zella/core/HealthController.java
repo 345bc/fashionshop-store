@@ -1,5 +1,7 @@
 package com.huit.zella.core;
 
+import lombok.AccessLevel;
+import lombok.experimental.FieldDefaults;
 import com.huit.zella.common.api.ApiResponse;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -12,12 +14,13 @@ import java.time.Instant;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
+@FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
 @RestController
 @RequestMapping("/api")
 public class HealthController {
-    private final JdbcTemplate jdbcTemplate;
-    private final String projectName;
-    private final String version;
+    JdbcTemplate jdbcTemplate;
+    String projectName;
+    String version;
 
     public HealthController(
             JdbcTemplate jdbcTemplate,

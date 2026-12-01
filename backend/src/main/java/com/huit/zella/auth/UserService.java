@@ -4,8 +4,8 @@ import com.huit.zella.common.exception.BusinessException;
 import com.huit.zella.customer.Customer;
 import com.huit.zella.customer.CustomerRepository;
 import com.huit.zella.customer.Profile;
-import com.huit.zella.user.CreateUserRequest;
-import com.huit.zella.user.UpdateUserRequest;
+import com.huit.zella.user.UserRequest;
+import com.huit.zella.user.UserAccountRequest;
 import com.huit.zella.user.UserResponse;
 import jakarta.persistence.EntityNotFoundException;
 import lombok.AccessLevel;
@@ -15,7 +15,6 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.Authentication;
-import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -158,25 +157,18 @@ public class UserService {
             if (!user.isActive()) {
                 throw new BusinessException(HttpStatus.FORBIDDEN, "USER_DISABLED", "Tài khoản đã bị khóa");
             }
-            if (user.getRoles().isEmpty()) {
-                Role userRole = role_repository.findByRoleCode(RoleEnum.USER.name()).orElse(null);
-                if (userRole != null) {
-                    user.getRoles().add(userRole);
-                    user = user_repository.save(user);
-                }
-            }
+            toCurrentUser(user).forStorefront();
             if (user.getCustomer() != null && (user.getCustomer().getFullName() == null || user.getCustomer().getFullName().isBlank())
                     && fullName != null && !fullName.isBlank()) {
                 user.getCustomer().setFullName(fullName.trim());
                 customerRepository.save(user.getCustomer());
             }
         }
-        return toCurrentUser(user);
+        return toCurrentUser(user).forStorefront();
     }
 
     @Transactional
-    public UserResponse createUser(CreateUserRequest req) {
-        if (req.roles().contains(RoleEnum.SUPERADMIN)) requireSuperadmin();
+    public UserResponse createUser(UserRequest req) {
         if (user_repository.findByEmailIgnoreCase(normalizeEmail(req.email())).isPresent()
                 || user_repository.findByUserNameIgnoreCase(normalizeUserName(req.username())).isPresent()) {
             throw informationAlreadyExists();
@@ -184,12 +176,12 @@ public class UserService {
 
         Set<Role> roles = new HashSet<>();
 
-        for (RoleEnum role : req.roles()) {
-            Role dbRole = role_repository.findByRoleCode(role.name())
+        for (String role : req.roles()) {
+            Role dbRole = role_repository.findByRoleCode(role)
                     .orElseThrow(() -> new BusinessException(
                             HttpStatus.BAD_REQUEST,
                             "ROLE_NOT_FOUND",
-                            "Lỗi: Không tìm thấy Role " + role.name() + " trong hệ thống!"
+                            "Lỗi: Không tìm thấy Role " + role + " trong hệ thống!"
                     ));
 
             roles.add(dbRole);
@@ -220,19 +212,11 @@ public class UserService {
     }
 
     @Transactional
-    public UserResponse update(Long id, UpdateUserRequest update) {
+    public UserResponse update(Long id, UserAccountRequest update) {
         var lockedAccounts = user_repository.lockAccounts();
         User feature = requireFeature(id);
-        boolean wasSuperadmin = hasAssignedRole(feature, RoleEnum.SUPERADMIN);
-        boolean willBeSuperadmin = update.roles().contains(RoleEnum.SUPERADMIN);
-        if (wasSuperadmin || willBeSuperadmin) requireSuperadmin();
-        if (wasSuperadmin && feature.isActive() && (!update.isActive() || !willBeSuperadmin)
-                && lockedAccounts.stream().noneMatch(u -> !u.getId().equals(id) && u.isActive() && hasAssignedRole(u, RoleEnum.SUPERADMIN))) {
-            throw new BusinessException(HttpStatus.CONFLICT, "LAST_SUPERADMIN",
-                    "Không thể khóa hoặc thu hồi quyền quản trị viên cấp cao cuối cùng");
-        }
         boolean wasAdmin = feature.isActive() && feature.getRoles().stream().anyMatch(r -> "ADMIN".equals(r.getRoleCode()));
-        if (wasAdmin && (!update.isActive() || !update.roles().contains(RoleEnum.ADMIN))
+        if (wasAdmin && (!update.isActive() || !update.roles().contains(RoleEnum.ADMIN.name()))
                 && lockedAccounts.stream().noneMatch(u -> !u.getId().equals(id) && u.isActive() && u.getRoles().stream().anyMatch(r -> "ADMIN".equals(r.getRoleCode())))) {
             throw new BusinessException(HttpStatus.CONFLICT,"LAST_ADMIN","Không thể khóa hoặc thu hồi quyền quản trị viên cuối cùng");
         }
@@ -249,12 +233,12 @@ public class UserService {
 
         Set<Role> roles = new HashSet<>();
 
-        for (RoleEnum role : update.roles()) {
-            Role dbRole = role_repository.findByRoleCode(role.name())
+        for (String role : update.roles()) {
+            Role dbRole = role_repository.findByRoleCode(role)
                     .orElseThrow(() -> new BusinessException(
                             HttpStatus.BAD_REQUEST,
                             "ROLE_NOT_FOUND",
-                            "Lỗi: Không tìm thấy Role " + role.name() + " trong hệ thống!"
+                            "Lỗi: Không tìm thấy Role " + role + " trong hệ thống!"
                     ));
 
             roles.add(dbRole);
@@ -275,7 +259,6 @@ public class UserService {
         return UserResponse.from(user_repository.save(feature));
     }
 
-
     @Transactional(readOnly = true)
     public CurrentUser current(Authentication authentication) {
         if (authentication == null || !authentication.isAuthenticated()) {
@@ -294,10 +277,8 @@ public class UserService {
     public void deleteUser(Long id) {
         User user = user_repository.lockById(id).orElseThrow(() -> new BusinessException(
                 HttpStatus.NOT_FOUND, "ID_NOT_FOUND", "User not found"));
-        boolean superadmin = hasAssignedRole(user, RoleEnum.SUPERADMIN);
-        if (superadmin) requireSuperadmin();
         if(staffRepository.existsByUserId(id)) throw new BusinessException(HttpStatus.CONFLICT,"STAFF_HISTORY_PRESERVED","Nhân sự cần được khóa tài khoản để giữ lịch sử");
-        if(user.isActive() && (superadmin || hasAssignedRole(user, RoleEnum.ADMIN))) throw new BusinessException(HttpStatus.CONFLICT,"ADMIN_DELETE_BLOCKED","Khóa tài khoản quản trị trước khi xóa");
+        if(user.isActive() && hasAssignedRole(user, RoleEnum.ADMIN)) throw new BusinessException(HttpStatus.CONFLICT,"ADMIN_DELETE_BLOCKED","Khóa tài khoản quản trị trước khi xóa");
         user_repository.delete(user);
     }
 
@@ -305,14 +286,6 @@ public class UserService {
         return user.getRoles().stream().anyMatch(assigned -> role.name().equals(assigned.getRoleCode()));
     }
 
-    private void requireSuperadmin() {
-        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
-        if (authentication == null || !authentication.isAuthenticated()
-                || authentication.getAuthorities().stream().noneMatch(a -> "ROLE_SUPERADMIN".equals(a.getAuthority()))) {
-            throw new BusinessException(HttpStatus.FORBIDDEN, "SUPERADMIN_REQUIRED",
-                    "Chỉ quản trị viên cấp cao mới được cấp quyền hoặc thay đổi tài khoản quản trị viên cấp cao");
-        }
-    }
     String normalizeEmail(String email) {
         if (email == null || email.isBlank()) {
             throw new BusinessException(HttpStatus.BAD_REQUEST, "EMAIL_REQUIRED", "Email là bắt buộc");
@@ -329,7 +302,10 @@ public class UserService {
 
     CurrentUser toCurrentUser(User user) {
         List<String> roles = user.getRoles().stream().map(Role::getRoleCode).sorted().toList();
-        return new CurrentUser(user.getId(), user.getEmail(), user.getUserName(), roles);
+        var permissions = user.getRoles().stream().collect(java.util.stream.Collectors.toUnmodifiableMap(
+                Role::getRoleCode, role -> Set.copyOf(role.getPermissions())));
+        return new CurrentUser(user.getId(), user.getEmail(), user.getUserName(), roles,
+                roles.isEmpty() ? null : roles.getFirst(), permissions);
     }
 
     // removed broken toProfile method

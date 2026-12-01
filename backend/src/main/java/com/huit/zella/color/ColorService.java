@@ -34,7 +34,7 @@ public class ColorService {
     }
 
     @Transactional
-    public ColorResponse create(CreateColorRequest request) {
+    public ColorResponse create(ColorRequest request) {
         String code = request.code().trim().toUpperCase(Locale.ROOT);
         if (colorRepository.existsByCodeIgnoreCase(code)) {
             throw new BusinessException(HttpStatus.CONFLICT, "COLOR_CODE_ALREADY_EXISTS", "Color code already exists");
@@ -45,7 +45,7 @@ public class ColorService {
     }
 
     @Transactional
-    public ColorResponse update(Integer id, CreateColorRequest request) {
+    public ColorResponse update(Integer id, ColorRequest request) {
         Color color = requireColor(id);
         String code = request.code().trim().toUpperCase(Locale.ROOT);
         if (colorRepository.existsByCodeIgnoreCaseAndIdNot(code, id)) {
@@ -64,7 +64,7 @@ public class ColorService {
         colorRepository.delete(color);
     }
 
-    private void apply(Color color, CreateColorRequest request, String code) {
+    private void apply(Color color, ColorRequest request, String code) {
         color.setName(request.name().trim());
         color.setHexCode(request.hexCode() == null || request.hexCode().isEmpty()
                 ? null : request.hexCode().toUpperCase(Locale.ROOT));

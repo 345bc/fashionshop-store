@@ -1,16 +1,19 @@
 package com.huit.zella.post;
 
 import com.huit.zella.common.api.*;
+import lombok.AccessLevel;
+import lombok.experimental.FieldDefaults;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 
+@FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
 @RestController
 @RequestMapping("/api/v1/posts")
 @RequiredArgsConstructor
 public class PostController {
-    private final PostService service;
+    PostService service;
 
     @GetMapping
     public ApiResponse<PageResponse<PostResponse>> list(@RequestParam(required = false) String q, @RequestParam(required = false) Long categoryId, @RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "12") int size) {

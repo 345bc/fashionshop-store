@@ -7,20 +7,23 @@ import com.huit.zella.auth.UserRepository;
 import com.huit.zella.common.exception.BusinessException;
 import com.huit.zella.productvariant.ProductVariant;
 import com.huit.zella.productvariant.ProductVariantRepository;
+import lombok.AccessLevel;
+import lombok.experimental.FieldDefaults;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import java.util.*;
 
+@FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
 @Service @RequiredArgsConstructor
 public class InventoryService {
     private static final int LOW_STOCK_THRESHOLD = 5;
 
-    private final ProductVariantRepository variants;
-    private final InventoryMovementRepository movements;
-    private final InventoryAdjustmentRepository adjustments;
-    private final UserRepository users;
+    ProductVariantRepository variants;
+    InventoryMovementRepository movements;
+    InventoryAdjustmentRepository adjustments;
+    UserRepository users;
 
     @Transactional(readOnly = true)
     public Page<InventoryResponse> list(String query, Long supplierId, String status, Pageable pageable) {
@@ -42,14 +45,14 @@ public class InventoryService {
     }
 
     @Transactional
-    public String adjust(CreateInventoryAdjustmentRequest request, Long actorId) {
+    public String adjust(InventoryAdjustmentRequest request, Long actorId) {
         var document = new InventoryAdjustment();
         document.setCode("ADJ-" + UUID.randomUUID().toString().toUpperCase(Locale.ROOT));
         document.setReason(request.reason().trim());
         User actor = users.getReferenceById(actorId);
         document.setCreatedBy(actor);
         Set<Long> ids = new HashSet<>();
-        for (var line : request.items().stream().sorted(Comparator.comparing(CreateInventoryAdjustmentRequest.Item::variantId)).toList()) {
+        for (var line : request.items().stream().sorted(Comparator.comparing(InventoryAdjustmentRequest.Item::variantId)).toList()) {
             if (!ids.add(line.variantId())) throw error("DUPLICATE_VARIANT", "Biến thể bị trùng trong phiếu kiểm kê");
             ProductVariant variant = lockVariant(line.variantId());
             if (!variant.getStockQuantity().equals(line.expectedQuantity()))
