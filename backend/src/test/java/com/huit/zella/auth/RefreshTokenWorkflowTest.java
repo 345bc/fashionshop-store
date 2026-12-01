@@ -284,9 +284,19 @@ class RefreshTokenWorkflowTest {
                     .andExpect(status().is(admin || role.equals("MARKETING") ? 200 : 403));
             mvc.perform(get("/api/v1/customers").cookie(active))
                     .andExpect(status().is(admin || role.equals("SALES") || role.equals("CUSTOMER_SUPPORT") ? 200 : 403));
-            mvc.perform(post("/api/v1/inventory/adjustments").with(csrf()).cookie(active)
-                    .contentType("application/json").content("{}"))
-                    .andExpect(status().is(admin || role.equals("WAREHOUSE") ? 400 : 403));
+            var adjustment = mvc.perform(post("/api/v1/inventory/adjustments").with(csrf()).cookie(active)
+                    .contentType("application/json").content("""
+                            {
+                              "reason": "Kiểm tra quyền điều chỉnh tồn kho",
+                              "items": [{"variantId": 9223372036854775807, "expectedQuantity": 0, "countedQuantity": 1}]
+                            }
+                            """));
+            if (admin || role.equals("WAREHOUSE")) {
+                adjustment.andExpect(status().isConflict())
+                        .andExpect(jsonPath("$.code").value("VARIANT_NOT_FOUND"));
+            } else {
+                adjustment.andExpect(status().isForbidden());
+            }
             if (!admin) {
                 mvc.perform(post("/api/v1/order/1/refunded").with(csrf()).cookie(active)
                         .contentType("application/json").content("{\"note\":\"test\"}"))
