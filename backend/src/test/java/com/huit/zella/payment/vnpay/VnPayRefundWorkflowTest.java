@@ -41,6 +41,7 @@ class VnPayRefundWorkflowTest {
             em.persist(order); em.flush(); orderId = order.getId();
         });
     }
+
     @AfterEach void cleanup() {
         new TransactionTemplate(manager).executeWithoutResult(status -> {
             if (orderId != null) {
@@ -51,10 +52,12 @@ class VnPayRefundWorkflowTest {
             if (actorId != null) { User actor = em.find(User.class, actorId); if (actor != null) em.remove(actor); }
         });
     }
+
     private Map<String, String> success(PaymentRefund refund) {
         return Map.of("vnp_ResponseCode", "00", "vnp_TransactionStatus", "00", "vnp_Amount", "10000000",
             "vnp_TransactionType", "02", "vnp_TransactionNo", "98765");
     }
+
     @Test void attemptIsCommittedAndVisibleBeforeNetworkAndCompletionIsAtomic() {
         doAnswer(call -> {
             assertFalse(TransactionSynchronizationManager.isActualTransactionActive());
@@ -71,6 +74,7 @@ class VnPayRefundWorkflowTest {
         assertEquals("SUCCEEDED", service.submit(orderId, null, "Gửi lại", actorId).state());
         verify(gateway, times(1)).refund(any(), any());
     }
+
     @Test void timeoutSurvivesNewTransactionsAndDuplicateDoesNotSendAgain() {
         doThrow(new IllegalStateException("timeout")).when(gateway).refund(any(), any());
         var result = service.submit(orderId, null, "Hoàn đơn", actorId);
@@ -79,6 +83,7 @@ class VnPayRefundWorkflowTest {
         assertEquals("UNKNOWN", service.submit(orderId, null, "Gửi lại", actorId).state());
         verify(gateway, times(1)).refund(any(), any());
     }
+
     @Test void concurrentSubmissionReadsCommittedAttemptInsteadOfRefundingTwice() throws Exception {
         CountDownLatch inGateway = new CountDownLatch(1), release = new CountDownLatch(1);
         doAnswer(call -> {

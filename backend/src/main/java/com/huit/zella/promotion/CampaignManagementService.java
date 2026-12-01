@@ -9,19 +9,22 @@ import java.math.BigDecimal;
 import java.time.*;
 import java.util.*;
 
+import lombok.AccessLevel;
+import lombok.experimental.FieldDefaults;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.http.HttpStatus;
 import org.springframework.transaction.annotation.Transactional;
 
+@FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
 @Service
 @RequiredArgsConstructor
 public class CampaignManagementService {
-    private final VoucherRepository vouchers;
-    private final PromotionRepository promotions;
-    private final ProductRepository products;
-    private final OrderRepository orders;
-    private final Clock orderClock;
+    VoucherRepository vouchers;
+    PromotionRepository promotions;
+    ProductRepository products;
+    OrderRepository orders;
+    Clock orderClock;
 
     @Transactional(readOnly = true)
     public List<CampaignResponse> list(String kind) {

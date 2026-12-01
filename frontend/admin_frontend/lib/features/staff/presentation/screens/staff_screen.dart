@@ -1,12 +1,13 @@
-import '../../../../widgets/common/action_menu.dart';
-
 import 'package:flutter/material.dart';
 import 'package:material_symbols_icons/symbols.dart';
 
 import '../../../../core/network/api_client.dart';
+import '../../../../theme/app_theme.dart';
+import '../../../../widgets/common/action_menu.dart';
 import '../../../../widgets/common/feature_header.dart';
 import '../../../../widgets/common/feature_toolbar.dart';
 import '../../../../widgets/common/filter_dropdown.dart';
+import '../../../../widgets/common/pagination_footer.dart';
 import '../dialogs/staff_edit_dialog.dart';
 
 const staffStatuses = {'true': 'Đang làm việc', 'false': 'Ngừng làm việc'};
@@ -18,6 +19,8 @@ class StaffScreen extends StatefulWidget {
 }
 
 class _StaffScreenState extends State<StaffScreen> {
+  static const _pageSize = 15;
+
   List<Map<String, dynamic>> _items = [];
   String _query = '', _status = '';
   int _page = 0, _pages = 0, _total = 0, _request = 0;
@@ -41,7 +44,7 @@ class _StaffScreenState extends State<StaffScreen> {
         queryParameters: {
           'q': _query,
           'page': _page,
-          'size': 15,
+          'size': _pageSize,
           'sort': 'id,desc',
           if (_status.isNotEmpty) 'active': _status,
         },
@@ -111,7 +114,7 @@ class _StaffScreenState extends State<StaffScreen> {
               ],
             ),
           ),
-          const SizedBox(height: 24),
+          const SizedBox(height: 12),
           if (_loading)
             const LinearProgressIndicator(minHeight: 2)
           else if (_error != null)
@@ -150,13 +153,16 @@ class _StaffScreenState extends State<StaffScreen> {
                           child: DataTable(
                             columnSpacing: 24,
                             headingRowHeight: 42,
+                            headingRowColor: const WidgetStatePropertyAll(
+                              AppTheme.surface,
+                            ),
                             dataRowMinHeight: 58,
                             dataRowMaxHeight: 68,
                             columns: const [
                               DataColumn(label: Text('Tên')),
                               DataColumn(label: Text('Liên hệ')),
                               DataColumn(label: Text('Chức vụ')),
-                              DataColumn(label: Text('SĐT')),
+                              DataColumn(label: Text('Số điện thoại')),
                               DataColumn(label: Text('')),
                             ],
                             rows: [
@@ -204,35 +210,15 @@ class _StaffScreenState extends State<StaffScreen> {
                       ),
                     ),
                   const Divider(height: 1),
-                  Padding(
-                    padding: const EdgeInsets.all(12),
-                    child: Row(
-                      children: [
-                        Expanded(
-                          child: Text(
-                            '$_total nhân sự • Trang ${_pages == 0 ? 0 : _page + 1}/$_pages',
-                          ),
-                        ),
-                        IconButton(
-                          onPressed: _page > 0
-                              ? () {
-                                  _page--;
-                                  _load();
-                                }
-                              : null,
-                          icon: const Icon(Symbols.chevron_left),
-                        ),
-                        IconButton(
-                          onPressed: _page + 1 < _pages
-                              ? () {
-                                  _page++;
-                                  _load();
-                                }
-                              : null,
-                          icon: const Icon(Symbols.chevron_right),
-                        ),
-                      ],
-                    ),
+                  PaginationFooter(
+                    currentPage: _page,
+                    totalPages: _pages,
+                    totalElements: _total,
+                    pageSize: _pageSize,
+                    onPageChanged: (page) {
+                      _page = page;
+                      _load();
+                    },
                   ),
                 ],
               ),

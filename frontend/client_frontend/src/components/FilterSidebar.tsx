@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { ApiResponse } from "../type/api";
 import { getColorOptions, type ColorOption } from "../service/colorService";
 import { getSize } from "@/service/sizeServive";
@@ -72,6 +72,50 @@ export default function FilterSidebar({
   const [colorError, setColorError] = useState("");
   const [colorRetry, setColorRetry] = useState(0);
 
+  const panelRef = useRef<HTMLElement>(null);
+  const closeRef = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    const panel = panelRef.current;
+    if (!isOpen || !panel) return;
+
+    const previous = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    const overflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    closeRef.current?.focus({ preventScroll: true });
+
+    function handleKeyboard(event: KeyboardEvent) {
+      if (!panel || event.defaultPrevented || document.querySelector("dialog[open]")) return;
+      if (event.key === "Escape") {
+        event.preventDefault();
+        onClose();
+      } else if (event.key === "Tab") {
+        const controls = Array.from(panel.querySelectorAll<HTMLElement>(
+          "a[href], button, input, select, textarea, summary, [tabindex]",
+        )).filter(control => {
+          const closedGroup = control.closest("details:not([open])");
+          return control.tabIndex >= 0 && !control.matches(":disabled") &&
+            control.getClientRects().length > 0 &&
+            (!closedGroup || control === closedGroup.querySelector("summary"));
+        });
+        const first = controls[0];
+        const last = controls[controls.length - 1];
+        const active = document.activeElement;
+        if (!controls.some(control => control === active) || active === (event.shiftKey ? first : last)) {
+          event.preventDefault();
+          ((event.shiftKey ? last : first) ?? panel).focus();
+        }
+      }
+    }
+
+    document.addEventListener("keydown", handleKeyboard);
+    return () => {
+      document.removeEventListener("keydown", handleKeyboard);
+      document.body.style.overflow = overflow;
+      if (previous?.isConnected) previous.focus({ preventScroll: true });
+    };
+  }, [isOpen, onClose]);
+
   function onRetryColors() {
     setColorsLoading(true);
     setColorError("");
@@ -132,24 +176,33 @@ export default function FilterSidebar({
     <>
       {/* Backdrop */}
       <div
-        className={`fixed inset-0 z-100 bg-black/40 backdrop-blur-sm transition-opacity duration-300 ${isOpen ? "opacity-100 visible" : "opacity-0 invisible"}`}
+        className={`fixed inset-0 z-100 bg-black/40 backdrop-blur-sm motion-safe:transition-opacity motion-safe:duration-300 ${isOpen ? "opacity-100 visible" : "opacity-0 invisible"}`}
         onClick={onClose}
       />
 
       {/* Sidebar Panel */}
       <aside
-        className={`fixed inset-y-0 right-0 z-110 flex w-full max-w-105 flex-col bg-white shadow-2xl transition-transform duration-400 ease-out ${isOpen ? "translate-x-0" : "translate-x-full"}`}
+        className={`fixed inset-y-0 right-0 z-110 flex w-full max-w-105 flex-col bg-white shadow-2xl motion-safe:transition-transform motion-safe:duration-300 ease-out ${isOpen ? "translate-x-0" : "translate-x-full"}`}
+        id="catalog-filter"
+        ref={panelRef}
+        tabIndex={-1}
+        role="dialog"
+        aria-modal={isOpen || undefined}
+        aria-labelledby="catalog-filter-title"
         aria-hidden={!isOpen}
+        inert={!isOpen}
       >
         {/* Header */}
         <div className="flex items-center justify-between border-b border-black/10 px-7 py-6">
           <div>
             <p className="mb-1 text-[11px] font-medium tracking-[0.15em] text-neutral-400 uppercase">Tinh chỉnh kết quả</p>
-            <h2 className="text-[22px] font-semibold tracking-tight text-neutral-900">Bộ lọc</h2>
+            <h2 id="catalog-filter-title" className="text-[22px] font-semibold tracking-tight text-neutral-900">Bộ lọc</h2>
           </div>
           <button
             className="flex size-11 items-center justify-center rounded-full bg-black/5 text-black transition-colors hover:bg-black/10 active:scale-95"
             onClick={onClose}
+            type="button"
+            ref={closeRef}
             aria-label="Đóng bộ lọc"
           >
             <span className="material-symbols-outlined" style={{ fontSize: 24, strokeWidth: 1.5 }}>close</span>

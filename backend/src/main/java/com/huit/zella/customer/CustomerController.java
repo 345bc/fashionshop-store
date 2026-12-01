@@ -26,7 +26,7 @@ public class CustomerController {
 
     CustomerService customerService;
 
-    @PreAuthorize("hasAnyRole('ADMIN','SALES','CUSTOMER_SUPPORT')")
+    @PreAuthorize("hasAuthority('CUSTOMER_VIEW')")
     @GetMapping
     public ApiResponse<PageResponse<CustomerResponse>> list(
             @RequestParam(required = false) String q,
@@ -41,37 +41,35 @@ public class CustomerController {
         )));
     }
 
-    @PreAuthorize("hasAnyRole('ADMIN','SALES','CUSTOMER_SUPPORT')")
+    @PreAuthorize("hasAuthority('CUSTOMER_DETAIL')")
     @GetMapping("/{id}")
     public ApiResponse<CustomerResponse> get(@PathVariable Long id) {
         return ApiResponse.success(customerService.getById(id));
     }
 
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("hasAuthority('CUSTOMER_EDIT')")
     @PutMapping("/{id}")
-    public ApiResponse<CustomerResponse> update(@PathVariable Long id, @Valid @RequestBody UpdateCustomerRequest request) {
+    public ApiResponse<CustomerResponse> update(@PathVariable Long id, @Valid @RequestBody CustomerProfileRequest request) {
         return ApiResponse.success(customerService.update(id, request));
     }
 
+    @PreAuthorize("hasAuthority('CUSTOMER_PROFILE_VIEW')")
     @GetMapping("/user/{id}")
     public ApiResponse<CustomerResponse> getCustomerByUserId(@PathVariable Long id, Authentication authentication) {
         if (!(authentication.getPrincipal() instanceof CurrentUser current)
-                || (!current.id().equals(id) && !canManageCustomers(current) && !current.hasRole("SALES") && !current.hasRole("CUSTOMER_SUPPORT"))) {
+                || (!current.id().equals(id) && current.hasRole("USER"))) {
             throw new BusinessException(HttpStatus.FORBIDDEN, "CUSTOMER_ACCESS_DENIED", "Cannot view this customer");
         }
         return ApiResponse.success(customerService.get(id));
     }
 
+    @PreAuthorize("hasAuthority('CUSTOMER_PROFILE_EDIT')")
     @PutMapping("/user/{id}")
-    public ApiResponse<CustomerResponse> updateCustomerByUserId(@PathVariable Long id, @Valid @RequestBody UpdateCustomerRequest request, Authentication authentication) {
+    public ApiResponse<CustomerResponse> updateCustomerByUserId(@PathVariable Long id, @Valid @RequestBody CustomerProfileRequest request, Authentication authentication) {
         if (!(authentication.getPrincipal() instanceof CurrentUser current)
-                || (!current.id().equals(id) && !canManageCustomers(current))) {
+                || (!current.id().equals(id) && current.hasRole("USER"))) {
             throw new BusinessException(HttpStatus.FORBIDDEN, "CUSTOMER_ACCESS_DENIED", "Cannot update this customer");
         }
         return ApiResponse.success(customerService.updateByUserId(id, request));
-    }
-
-    private boolean canManageCustomers(CurrentUser current) {
-        return current.hasRole("ADMIN") || current.hasRole("SUPERADMIN");
     }
 }

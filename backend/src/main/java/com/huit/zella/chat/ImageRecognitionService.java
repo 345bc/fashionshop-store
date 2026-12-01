@@ -1,5 +1,7 @@
 package com.huit.zella.chat;
 
+import lombok.AccessLevel;
+import lombok.experimental.FieldDefaults;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.huit.zella.common.exception.BusinessException;
@@ -17,21 +19,34 @@ import java.util.Map;
 import java.util.List;
 import java.util.concurrent.Semaphore;
 
+@FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
 @Service
 public class ImageRecognitionService {
-    public record Color(String label, double confidence) {
+    public record Color(
+            String label,
+            double confidence
+    ) {
     }
 
-    public record Detection(String label, double confidence, List<Double> box, List<Color> colors) {
+    public record Detection(
+            String label,
+            double confidence,
+            List<Double> box,
+            List<Color> colors
+    ) {
     }
 
-    public record Result(int width, int height, List<Detection> detections) {
+    public record Result(
+            int width,
+            int height,
+            List<Detection> detections
+    ) {
     }
 
-    private final String baseUrl;
-    private final ObjectMapper json = new ObjectMapper();
-    private final HttpClient http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(5)).build();
-    private final Semaphore capacity = new Semaphore(1);
+    String baseUrl;
+    ObjectMapper json = new ObjectMapper();
+    HttpClient http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(5)).build();
+    Semaphore capacity = new Semaphore(1);
 
     public ImageRecognitionService(
             @Value("${AI_MODEL_BASE_URL}") String baseUrl) {

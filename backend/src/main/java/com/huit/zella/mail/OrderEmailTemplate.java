@@ -1,5 +1,7 @@
 package com.huit.zella.mail;
 
+import lombok.AccessLevel;
+import lombok.experimental.FieldDefaults;
 import com.huit.zella.order.Order;
 import com.huit.zella.order.OrderStatus;
 import org.springframework.beans.factory.annotation.Value;
@@ -16,11 +18,12 @@ import java.time.format.DateTimeFormatter;
 import java.util.*;
 import java.util.regex.Pattern;
 
+@FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
 @Component
 public class OrderEmailTemplate {
-    private final String template;
-    private final String trackingUrl;
-    private final java.net.URI frontendUri;
+    String template;
+    String trackingUrl;
+    java.net.URI frontendUri;
 
     public OrderEmailTemplate(@Value("${app.frontend-url:http://localhost:3000}") String frontend) {
         var uri = java.net.URI.create(frontend);

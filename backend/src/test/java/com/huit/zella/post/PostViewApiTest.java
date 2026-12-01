@@ -18,6 +18,7 @@ class PostViewApiTest {
             .andExpect(status().isBadRequest());
         verify(service,never()).count(anyString(),anyString(),anyString());
     }
+
     @Test void existingBrowserCookieIsPreservedAndCountIsBoundToCookie() throws Exception {
         var service=mock(PostViewService.class);String browser="12345678-1234-1234-1234-123456789012";
         when(service.start("bai-viet",browser)).thenReturn(new PostViewService.Started("token",10));

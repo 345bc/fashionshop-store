@@ -38,9 +38,10 @@ class AuthProvider with ChangeNotifier {
             user.roles.any(RoleAccess.isBackOfficeRole));
   }
 
-  bool hasRole(String role) =>
-      _user?.activeRole == role ||
-      (_user?.activeRole == 'SUPERADMIN' && role == 'ADMIN');
+  bool hasRole(String role) => user?.activeRole == role;
+
+  bool hasPermission(String code, {required bool legacy}) =>
+      user?.permissions?.contains(code) ?? legacy;
 
   Future<UserModel> loadSessionProfile() async {
     final generation = _sessionGeneration;

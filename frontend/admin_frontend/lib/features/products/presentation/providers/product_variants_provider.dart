@@ -24,6 +24,11 @@ class ProductVariantsProvider extends ChangeNotifier {
   int get pageSize => _pageSize;
   String get query => _query;
 
+  void resetFilters() {
+    _query = '';
+    _currentPage = 0;
+  }
+
   Future<void> loadItems({
     required int productId,
     int page = 0,

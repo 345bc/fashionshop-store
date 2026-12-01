@@ -3,23 +3,29 @@ package com.huit.zella.payment.vnpay;
 import com.huit.zella.common.api.ApiResponse;
 import jakarta.servlet.http.HttpServletRequest;
 import java.util.Map;
+import lombok.AccessLevel;
+import lombok.experimental.FieldDefaults;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.util.MultiValueMap;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
+@FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
 @RestController
 @RequiredArgsConstructor
 @Slf4j
 public class VnPayController {
-    private final VnPayService service;
+    VnPayService service;
 
+    @PreAuthorize("isAnonymous() or hasAuthority('STOREFRONT_CHECKOUT_PAYMENT')")
     @PostMapping("/api/v1/checkout/orders/{code}/payment")
     public ApiResponse<VnPayService.PaymentResponse> payment(@PathVariable String code,
             @RequestHeader("X-Checkout-Token") String token, HttpServletRequest request) {
         return ApiResponse.success(service.payment(code, token, request.getRemoteAddr()));
     }
 
+    @PreAuthorize("isAnonymous() or hasAuthority('STOREFRONT_CHECKOUT_PAYMENT_VERIFY')")
     @PostMapping("/api/v1/checkout/orders/{code}/payment/verify")
     public ApiResponse<Map<String, String>> verifyReturn(@PathVariable String code,
             @RequestHeader("X-Checkout-Token") String token,

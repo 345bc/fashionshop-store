@@ -1,5 +1,7 @@
 package com.huit.zella.mail;
 
+import lombok.AccessLevel;
+import lombok.experimental.FieldDefaults;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.mail.SimpleMailMessage;
@@ -10,12 +12,13 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
 
+@FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
 @Service
 @Slf4j
 public class EmailDelivery {
-    private final EmailOutboxRepository repository;
-    private final JavaMailSender sender;
-    private final String from;
+    EmailOutboxRepository repository;
+    JavaMailSender sender;
+    String from;
 
     public EmailDelivery(EmailOutboxRepository repository, JavaMailSender sender,
                          @Value("${spring.mail.username:}") String from) {

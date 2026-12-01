@@ -3,17 +3,20 @@ package com.huit.zella.variantimage;
 import com.huit.zella.common.exception.BusinessException;
 import com.huit.zella.productimage.ProductImageFileStorage;
 import com.huit.zella.productvariant.ProductVariantRepository;
+import lombok.AccessLevel;
+import lombok.experimental.FieldDefaults;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 
+@FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
 @Service
 @RequiredArgsConstructor
 public class VariantImageUploadService {
-    private final VariantImageService imageService;
-    private final ProductImageFileStorage storage;
-    private final ProductVariantRepository variantRepository;
+    VariantImageService imageService;
+    ProductImageFileStorage storage;
+    ProductVariantRepository variantRepository;
 
     public VariantImageResponse upload(Long variantId, MultipartFile file, boolean isPrimary, int displayOrder) {
         if (displayOrder < 0) {
@@ -24,7 +27,7 @@ public class VariantImageUploadService {
         }
         ProductImageFileStorage.StoredImage stored = storage.storeVariant(file);
         try {
-            return imageService.create(new CreateVariantImageRequest(variantId, stored.url(), isPrimary, displayOrder));
+            return imageService.create(new VariantImageRequest(variantId, stored.url(), isPrimary, displayOrder));
         } catch (RuntimeException error) {
             try {
                 storage.deleteVariant(stored.fileName());

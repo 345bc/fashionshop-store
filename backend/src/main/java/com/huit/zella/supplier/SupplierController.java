@@ -22,6 +22,7 @@ import org.springframework.web.bind.annotation.*;
 public class SupplierController {
     SupplierService supplierService;
 
+    @PreAuthorize("hasAuthority('SUPPLIER_VIEW')")
     @GetMapping
     public ApiResponse<PageResponse<SupplierResponse>> list(
             @RequestParam(required = false) String q,
@@ -36,24 +37,25 @@ public class SupplierController {
         )));
     }
 
+    @PreAuthorize("hasAuthority('SUPPLIER_DETAIL')")
     @GetMapping("/{id}")
     public ApiResponse<SupplierResponse> get(@PathVariable Long id) {
         return ApiResponse.success(supplierService.get(id));
     }
 
-    @PreAuthorize("hasAnyRole('ADMIN','WAREHOUSE')")
+    @PreAuthorize("hasAuthority('SUPPLIER_CREATE')")
     @PostMapping
-    public ResponseEntity<ApiResponse<SupplierResponse>> create(@Valid @RequestBody CreateSupplierRequest request) {
+    public ResponseEntity<ApiResponse<SupplierResponse>> create(@Valid @RequestBody SupplierRequest request) {
         return ResponseEntity.status(HttpStatus.CREATED).body(ApiResponse.success(supplierService.create(request)));
     }
 
-    @PreAuthorize("hasAnyRole('ADMIN','WAREHOUSE')")
+    @PreAuthorize("hasAuthority('SUPPLIER_EDIT')")
     @PutMapping("/{id}")
-    public ApiResponse<SupplierResponse> update(@PathVariable Long id, @Valid @RequestBody CreateSupplierRequest request) {
+    public ApiResponse<SupplierResponse> update(@PathVariable Long id, @Valid @RequestBody SupplierRequest request) {
         return ApiResponse.success(supplierService.update(id, request));
     }
 
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("hasAuthority('SUPPLIER_DELETE')")
     @DeleteMapping("/{id}")
     public ApiResponse<Void> delete(@PathVariable Long id) {
         supplierService.delete(id);

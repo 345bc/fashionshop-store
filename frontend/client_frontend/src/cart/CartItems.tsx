@@ -74,7 +74,7 @@ function CartRow({ item, selectable }: { item: CartItem; selectable: boolean }) 
 export default function CartItems({ selectable = false }: { selectable?: boolean }) {
   const cart = useCart();
   const [confirmDiscard, setConfirmDiscard] = useState(false);
-  if (cart.loading || cart.fetchFailed) return <CartSkeleton />;
+  if (cart.loading) return <CartSkeleton />;
   if (cart.error) return <div className="cart-error" role="alert"><p>{cart.error}</p><button className="cart-text-button" onClick={() => void cart.refresh()}>Thử lại</button>{cart.canDiscardGuest && <button type="button" className="cart-text-button block mt-4" onClick={() => setConfirmDiscard(true)}>Xóa giỏ trên máy</button>}{confirmDiscard && <Notification open title="Xóa giỏ trên máy" message="Bạn muốn xóa các sản phẩm trong giỏ trên máy? Giỏ đã lưu trong tài khoản được giữ nguyên." confirmText="Xóa giỏ" onConfirm={cart.discardGuest} onClose={() => setConfirmDiscard(false)} />}</div>;
   if (!cart.items.length) return <div className="cart-empty"><span className="material-symbols-outlined">shopping_bag</span><h2>Giỏ hàng đang trống</h2><p className="cart-muted">Chọn sản phẩm và màu, size bạn yêu thích.</p><Link href="/products" onClick={cart.closeCart} className="cart-primary">Khám phá sản phẩm</Link></div>;
   return <div aria-busy={cart.busy}>{cart.items.map(item => <CartRow key={item.variantId} item={item} selectable={selectable} />)}</div>;

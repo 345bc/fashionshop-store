@@ -3,23 +3,27 @@ package com.huit.zella.auth;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import lombok.AccessLevel;
+import lombok.experimental.FieldDefaults;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.oauth2.core.oidc.user.OidcUser;
 import org.springframework.security.oauth2.core.user.OAuth2User;
 import org.springframework.security.web.authentication.SimpleUrlAuthenticationSuccessHandler;
+import org.springframework.security.web.authentication.logout.SecurityContextLogoutHandler;
 import org.springframework.stereotype.Component;
 
 import java.io.IOException;
 
+@FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
 @Component
 @Slf4j
 public class OAuth2AuthenticationSuccessHandler extends SimpleUrlAuthenticationSuccessHandler {
 
-    private final UserService userService;
-    private final RefreshTokenService refreshTokenService;
-    private final String frontendUrl;
+    UserService userService;
+    RefreshTokenService refreshTokenService;
+    String frontendUrl;
 
     public OAuth2AuthenticationSuccessHandler(
             UserService userService,
@@ -37,6 +41,8 @@ public class OAuth2AuthenticationSuccessHandler extends SimpleUrlAuthenticationS
             HttpServletResponse response,
             Authentication authentication
     ) throws IOException, ServletException {
+        // Google identity is used for this callback. API sessions use the issued JWT cookies.
+        new SecurityContextLogoutHandler().logout(request, response, authentication);
         try {
             Object principal = authentication.getPrincipal();
             String email = null;

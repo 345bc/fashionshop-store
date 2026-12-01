@@ -3,7 +3,6 @@ package com.huit.zella.auth;
 import com.huit.zella.customer.Customer;
 import jakarta.persistence.*;
 import lombok.*;
-import org.springframework.context.annotation.Profile;
 
 import java.time.Instant;
 import java.util.LinkedHashSet;

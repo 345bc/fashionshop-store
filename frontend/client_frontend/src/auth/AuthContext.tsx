@@ -17,6 +17,7 @@ const RETURN_TO_KEY = "auth_return_to";
 
 export interface User {
   activeRole?: string;
+  permissions?: string[];
   roles?: string[];
   profile?: Profile;
   [key: string]: unknown;
@@ -82,6 +83,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     try {
       const response = await apiRequest("/auth/me");
       if (epoch !== authEpoch.current) return null;
+      if (!response.data?.permissions?.includes("STOREFRONT_LOGIN")) {
+        setState({ status: "anonymous", user: null, error: null });
+        return null;
+      }
       setState({ status: "authenticated", user: response.data, error: null });
       return response.data;
     } catch (error: unknown) {

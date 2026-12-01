@@ -1,10 +1,13 @@
 package com.huit.zella.cart;
 
+import lombok.AccessLevel;
+import lombok.experimental.FieldDefaults;
+import lombok.experimental.NonFinal;
 import com.huit.zella.auth.User;
 import com.huit.zella.category.Category;
 import com.huit.zella.color.Color;
 import com.huit.zella.common.exception.BusinessException;
-import com.huit.zella.order.CreateOrderRequest;
+import com.huit.zella.order.OrderRequest;
 import com.huit.zella.product.Product;
 import com.huit.zella.productimage.ProductImageRepository;
 import com.huit.zella.productvariant.ProductVariant;
@@ -21,10 +24,11 @@ import java.util.function.BiFunction;
 import static org.junit.jupiter.api.Assertions.*;
 
 /** Repository fakes keep business tests independent of a database and agent attachment. */
+@FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
 class CartServiceTest {
-    private CartService service;
-    private final Map<Long, Cart> carts = new HashMap<>();
-    private final Map<Long, ProductVariant> variants = new HashMap<>();
+    @NonFinal private CartService service;
+    Map<Long, Cart> carts = new HashMap<>();
+    Map<Long, ProductVariant> variants = new HashMap<>();
 
     @BeforeEach void setup() {
         variants.put(10L, variant(10L)); variants.put(20L, variant(20L));
@@ -69,7 +73,7 @@ class CartServiceTest {
 
     @Test void mergeIsRepeatableAndKeepsInsufficientStockVisible() {
         service.add(1L, new CartItemRequest(10L, 3));
-        MergeCartRequest request = new MergeCartRequest(UUID.randomUUID().toString(), List.of(new CartItemRequest(10L, 7)));
+        CartMergeRequest request = new CartMergeRequest(UUID.randomUUID().toString(), List.of(new CartItemRequest(10L, 7)));
         CartResponse first = service.merge(1L, request);
         CartResponse second = service.merge(1L, request);
         assertEquals(10, first.totalQuantity()); assertEquals(10, second.totalQuantity());
@@ -79,7 +83,7 @@ class CartServiceTest {
 
     @Test void checkoutConsumesOnlyPurchasedQuantitiesAndPreservesOtherLines() {
         service.add(1L, new CartItemRequest(10L, 5)); service.add(1L, new CartItemRequest(20L, 4));
-        service.consume(1L, List.of(new CreateOrderRequest.Item(10L, 2)));
+        service.consume(1L, List.of(new OrderRequest.Item(10L, 2)));
         CartResponse result = service.get(1L);
         assertEquals(7, result.totalQuantity()); assertEquals(2, result.items().size());
         assertEquals(3, result.items().stream().filter(i -> i.variantId().equals(10L)).findFirst().orElseThrow().quantity());

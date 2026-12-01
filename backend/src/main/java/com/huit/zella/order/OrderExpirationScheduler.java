@@ -1,5 +1,7 @@
 package com.huit.zella.order;
 
+import lombok.AccessLevel;
+import lombok.experimental.FieldDefaults;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
@@ -9,14 +11,15 @@ import org.springframework.stereotype.Component;
 import java.time.Clock;
 import java.time.LocalDateTime;
 
+@FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
 @Component
 @RequiredArgsConstructor
 @Slf4j
 @ConditionalOnProperty(name = "app.order.expiration.enabled", havingValue = "true", matchIfMissing = true)
 public class OrderExpirationScheduler {
-    private final OrderRepository orderRepository;
-    private final OrderService orderService;
-    private final Clock orderClock;
+    OrderRepository orderRepository;
+    OrderService orderService;
+    Clock orderClock;
 
     @Scheduled(fixedDelayString = "${app.order.expiration.interval-ms:1000}")
     public void expireOrders() {

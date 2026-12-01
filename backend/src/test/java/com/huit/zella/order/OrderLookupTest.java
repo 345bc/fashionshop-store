@@ -1,5 +1,7 @@
 package com.huit.zella.order;
 
+import lombok.AccessLevel;
+import lombok.experimental.FieldDefaults;
 import com.huit.zella.common.exception.BusinessException;
 import java.lang.reflect.Proxy;
 import java.math.BigDecimal;
@@ -8,14 +10,15 @@ import java.util.Optional;
 import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 
+@FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
 class OrderLookupTest {
-    private final Order order = order();
-    private final OrderRepository repository = (OrderRepository) Proxy.newProxyInstance(
+    Order order = order();
+    OrderRepository repository = (OrderRepository) Proxy.newProxyInstance(
             OrderRepository.class.getClassLoader(), new Class<?>[]{OrderRepository.class}, (proxy, method, args) -> {
                 if (method.getName().equals("findByCode")) return order.getCode().equals(args[0]) ? Optional.of(order) : Optional.empty();
                 throw new AssertionError("Lookup must not change order or inventory: " + method.getName());
             });
-    private final OrderService service = new OrderService(repository, null, null, null, Clock.systemUTC(), null, null, org.mockito.Mockito.mock(com.huit.zella.loyalty.LoyaltyService.class), org.mockito.Mockito.mock(com.huit.zella.voucher.VoucherService.class), org.mockito.Mockito.mock(com.huit.zella.mail.OrderEmails.class));
+    OrderService service = new OrderService(repository, null, null, null, Clock.systemUTC(), null, null, org.mockito.Mockito.mock(com.huit.zella.loyalty.LoyaltyService.class), org.mockito.Mockito.mock(com.huit.zella.voucher.VoucherService.class), org.mockito.Mockito.mock(com.huit.zella.mail.OrderEmails.class));
 
     @Test void guestCanTrackWithMatchingCodeAndRecipientPhone() {
         var response = service.lookup(new OrderLookupRequest(" ord-test ", "0900000000"));

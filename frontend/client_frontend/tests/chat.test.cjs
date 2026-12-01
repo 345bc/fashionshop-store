@@ -55,7 +55,9 @@ test("normalizes real product cards, product-specific charts and action buttons"
   assert.equal(out.messages[1].products[0].imageUrl, "http://localhost:8080/images/ao.png");
   assert.equal(out.messages[1].products[0].productUrl, undefined);
   assert.equal(out.messages[2].botImage, "https://images.example/chart.png");
+  assert.deepEqual(out.messages[2].productReference, { name: "Áo", slug: "ao-so-mi" });
   assert.deepEqual(out.messages[3].sizeGuide.sizes, ["M", "L"]);
+  assert.equal(out.messages[3].sizeGuide.chartUrl, undefined);
   assert.equal(out.messages[4].buttons[0].payload, "Tư vấn size sản phẩm ao-so-mi");
   assert.doesNotMatch(JSON.stringify(out), /private-rasa-sender/);
 });

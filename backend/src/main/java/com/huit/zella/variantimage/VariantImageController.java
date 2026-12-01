@@ -21,12 +21,13 @@ public class VariantImageController {
     VariantImageService imageService;
     VariantImageUploadService uploadService;
 
+    @PreAuthorize("hasAuthority('VARIANT_IMAGE_VIEW')")
     @GetMapping
     public ApiResponse<List<VariantImageResponse>> list(@RequestParam Long variantId) {
         return ApiResponse.success(imageService.list(variantId));
     }
 
-    @PreAuthorize("hasAnyRole('ADMIN','MARKETING')")
+    @PreAuthorize("hasAuthority('VARIANT_IMAGE_UPLOAD')")
     @PostMapping(value = "/upload", consumes = "multipart/form-data")
     public ResponseEntity<ApiResponse<VariantImageResponse>> upload(
             @RequestParam("variantId") Long variantId,
@@ -38,24 +39,25 @@ public class VariantImageController {
                 .body(ApiResponse.success(uploadService.upload(variantId, file, isPrimary, displayOrder)));
     }
 
+    @PreAuthorize("hasAuthority('VARIANT_IMAGE_DETAIL')")
     @GetMapping("/{id}")
     public ApiResponse<VariantImageResponse> get(@PathVariable Long id) {
         return ApiResponse.success(imageService.get(id));
     }
 
-    @PreAuthorize("hasAnyRole('ADMIN','MARKETING')")
+    @PreAuthorize("hasAuthority('VARIANT_IMAGE_CREATE')")
     @PostMapping
-    public ResponseEntity<ApiResponse<VariantImageResponse>> create(@Valid @RequestBody CreateVariantImageRequest request) {
+    public ResponseEntity<ApiResponse<VariantImageResponse>> create(@Valid @RequestBody VariantImageRequest request) {
         return ResponseEntity.status(HttpStatus.CREATED).body(ApiResponse.success(imageService.create(request)));
     }
 
-    @PreAuthorize("hasAnyRole('ADMIN','MARKETING')")
+    @PreAuthorize("hasAuthority('VARIANT_IMAGE_EDIT')")
     @PutMapping("/{id}")
-    public ApiResponse<VariantImageResponse> update(@PathVariable Long id, @Valid @RequestBody CreateVariantImageRequest request) {
+    public ApiResponse<VariantImageResponse> update(@PathVariable Long id, @Valid @RequestBody VariantImageRequest request) {
         return ApiResponse.success(imageService.update(id, request));
     }
 
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("hasAuthority('VARIANT_IMAGE_DELETE')")
     @DeleteMapping("/{id}")
     public ApiResponse<Void> delete(@PathVariable Long id) {
         imageService.delete(id);

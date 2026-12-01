@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
 
+import '../common/form_draft_guard.dart';
+import '../common/searchable_select_field.dart';
+
 import 'zella_form_dialog.dart';
 import '../common/zella_toast.dart';
 
@@ -18,15 +21,26 @@ class OperationNoteDialog extends StatefulWidget {
   State<OperationNoteDialog> createState() => _OperationNoteDialogState();
 }
 
-class _OperationNoteDialogState extends State<OperationNoteDialog> {
+class _OperationNoteDialogState extends State<OperationNoteDialog>
+    with FormDraftGuard<OperationNoteDialog> {
   final _form = GlobalKey<FormState>();
   final _note = TextEditingController();
   bool _saving = false;
   late String _method;
   @override
+  List<Object?> get draftValues => [_note.text, _method];
+
+  @override
+  bool get draftBusy => _saving;
+
+  @override
+  void leaveDraft() => Navigator.of(context).pop();
+
+  @override
   void initState() {
     super.initState();
     _method = widget.methods?.keys.first ?? '';
+    captureDraft();
   }
 
   @override
@@ -51,44 +65,50 @@ class _OperationNoteDialogState extends State<OperationNoteDialog> {
   }
 
   @override
-  Widget build(BuildContext context) => ZellaFormDialog(
-    title: widget.title,
-    isLoading: _saving,
-    onCancel: () => Navigator.pop(context),
-    onConfirm: _save,
-    content: Form(
-      key: _form,
-      child: SingleChildScrollView(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text(widget.description),
-            const SizedBox(height: 16),
-            if (widget.methods != null)
-              DropdownButtonFormField<String>(
-                initialValue: _method,
-                decoration: const InputDecoration(labelText: 'Phương thức'),
-                items: widget.methods!.entries
-                    .map(
-                      (e) =>
-                          DropdownMenuItem(value: e.key, child: Text(e.value)),
-                    )
-                    .toList(),
-                onChanged: _saving ? null : (v) => setState(() => _method = v!),
+  Widget build(BuildContext context) => guardRoute(
+    ZellaFormDialog(
+      title: widget.title,
+      isLoading: _saving,
+      onCancel: requestClose,
+      onConfirm: _save,
+      content: Form(
+        key: _form,
+        child: SingleChildScrollView(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(widget.description),
+              const SizedBox(height: 16),
+              if (widget.methods != null)
+                SearchableSelectField<String>(
+                  initialValue: _method,
+                  decoration: const InputDecoration(labelText: 'Phương thức'),
+                  items: widget.methods!.entries
+                      .map(
+                        (e) => DropdownMenuItem(
+                          value: e.key,
+                          child: Text(e.value),
+                        ),
+                      )
+                      .toList(),
+                  onChanged: _saving
+                      ? null
+                      : (v) => setState(() => _method = v!),
+                ),
+              TextFormField(
+                controller: _note,
+                maxLength: 400,
+                maxLines: 3,
+                readOnly: _saving,
+                decoration: const InputDecoration(
+                  labelText: 'Lý do / mã giao dịch *',
+                ),
+                validator: (v) => v == null || v.trim().isEmpty
+                    ? 'Vui lòng nhập thông tin'
+                    : null,
               ),
-            TextFormField(
-              controller: _note,
-              maxLength: 400,
-              maxLines: 3,
-              readOnly: _saving,
-              decoration: const InputDecoration(
-                labelText: 'Lý do / mã giao dịch *',
-              ),
-              validator: (v) => v == null || v.trim().isEmpty
-                  ? 'Vui lòng nhập thông tin'
-                  : null,
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     ),

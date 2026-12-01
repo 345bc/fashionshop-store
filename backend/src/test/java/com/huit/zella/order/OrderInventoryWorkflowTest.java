@@ -26,26 +26,30 @@ class OrderInventoryWorkflowTest extends WarehouseFixture {
     }
 
     private OrderResponse create(int quantity) {
-        return orders.create(new CreateOrderRequest(actor.getId(), "Khách test", "0900000000", "Địa chỉ test", null,
-            BigDecimal.ZERO, "ONLINE", List.of(new CreateOrderRequest.Item(variant.getId(), quantity))), actor.getId());
+        return orders.create(new OrderRequest(actor.getId(), "Khách test", "0900000000", "Địa chỉ test", null,
+            BigDecimal.ZERO, "ONLINE", List.of(new OrderRequest.Item(variant.getId(), quantity))), actor.getId());
     }
+
     private void paid(Long id) {
         orders.recordOnlinePayment(id, orders.get(id).totalAmount(), "TEST-" + java.util.UUID.randomUUID());
     }
+
     private OrderResponse shipped(int quantity) {
         OrderResponse order = create(quantity);
         paid(order.id());
         orders.ship(order.id(), actor.getId());
         return orders.get(order.id());
     }
+
     private ReturnResponse draftReturn(OrderResponse order, int quantity) {
-        return returns.create(new CreateReturnRequest(order.id(), "Test return",
-            List.of(new CreateReturnRequest.Item(order.items().getFirst().id(), quantity))), actor.getId());
+        return returns.create(new OrderReturnRequest(order.id(), "Test return",
+            List.of(new OrderReturnRequest.Item(order.items().getFirst().id(), quantity))), actor.getId());
     }
+
     private ReturnResponse receive(ReturnResponse document, String condition) {
         returns.approve(document.id(), actor.getId());
-        return returns.receive(document.id(), new ReceiveReturnRequest(List.of(
-            new ReceiveReturnRequest.Item(document.items().getFirst().id(), condition))), actor.getId());
+        return returns.receive(document.id(), new ReturnReceiveRequest(List.of(
+            new ReturnReceiveRequest.Item(document.items().getFirst().id(), condition))), actor.getId());
     }
 
     @Test
@@ -106,10 +110,10 @@ class OrderInventoryWorkflowTest extends WarehouseFixture {
         assertEquals(10, variant.getStockQuantity());
         assertEquals(new BigDecimal("170.00"), variant.getCostPrice());
         assertEquals(new BigDecimal("900.00"), received.refundAmount().setScale(2));
-        assertThrows(BusinessException.class, () -> returns.receive(document.id(), new ReceiveReturnRequest(List.of(
-            new ReceiveReturnRequest.Item(document.items().getFirst().id(), "INTACT"))), actor.getId()));
-        assertThrows(BusinessException.class, () -> returns.complete(document.id(), new CompleteReturnRequest("NO_REFUND", "Test"), actor.getId()));
-        returns.complete(document.id(), new CompleteReturnRequest("BANK_TRANSFER", "Refund TX"), actor.getId());
+        assertThrows(BusinessException.class, () -> returns.receive(document.id(), new ReturnReceiveRequest(List.of(
+            new ReturnReceiveRequest.Item(document.items().getFirst().id(), "INTACT"))), actor.getId()));
+        assertThrows(BusinessException.class, () -> returns.complete(document.id(), new ReturnCompleteRequest("NO_REFUND", "Test"), actor.getId()));
+        returns.complete(document.id(), new ReturnCompleteRequest("BANK_TRANSFER", "Refund TX"), actor.getId());
         assertEquals("COMPLETED", returns.list(order.id()).getFirst().status());
     }
 
@@ -138,7 +142,7 @@ class OrderInventoryWorkflowTest extends WarehouseFixture {
         assertEquals(10, variant.getStockQuantity());
         assertEquals(new BigDecimal("900.00"), received.refundAmount().setScale(2));
         assertEquals("RETURNED", orders.get(order.id()).status());
-        returns.complete(accepted.id(), new CompleteReturnRequest("BANK_TRANSFER", "Hoàn tiền giao thất bại"), actor.getId());
+        returns.complete(accepted.id(), new ReturnCompleteRequest("BANK_TRANSFER", "Hoàn tiền giao thất bại"), actor.getId());
     }
 
     @Test
@@ -151,41 +155,41 @@ class OrderInventoryWorkflowTest extends WarehouseFixture {
 
     @Test
     void failedPrepaidDeliveryRefundsShippingAndRecordsRefundedState() {
-        OrderResponse order = orders.create(new CreateOrderRequest(actor.getId(), "Test", "0900000000", "Test", null,
+        OrderResponse order = orders.create(new OrderRequest(actor.getId(), "Test", "0900000000", "Test", null,
             new BigDecimal("30"), "ONLINE",
-            List.of(new CreateOrderRequest.Item(variant.getId(), 2))), actor.getId());
+            List.of(new OrderRequest.Item(variant.getId(), 2))), actor.getId());
         paid(order.id());
         orders.ship(order.id(), actor.getId());
         ReturnResponse document = draftReturn(order, 2);
         ReturnResponse received = receive(document, "INTACT");
         assertEquals(new BigDecimal("630.00"), received.refundAmount().setScale(2));
-        returns.complete(document.id(), new CompleteReturnRequest("BANK_TRANSFER", "Full parcel refund"), actor.getId());
+        returns.complete(document.id(), new ReturnCompleteRequest("BANK_TRANSFER", "Full parcel refund"), actor.getId());
         assertEquals("REFUNDED", orders.get(order.id()).paymentStatus());
     }
 
     private GoodsReceiptResponse receipt() {
-        return receipts.create(new CreateGoodsReceiptRequest(supplier.getId(), "Test",
-            List.of(new CreateGoodsReceiptRequest.Item(variant.getId(), 5, new BigDecimal("200")))), actor.getId());
+        return receipts.create(new GoodsReceiptRequest(supplier.getId(), "Test",
+            List.of(new GoodsReceiptRequest.Item(variant.getId(), 5, new BigDecimal("200")))), actor.getId());
     }
 
     @Test
     void supplierReturnReducesUnpaidDebtAndDoesNotConsumeHeldStock() {
         GoodsReceiptResponse receipt = receipt();
         receipts.post(receipt.id(), actor.getId());
-        GoodsReceiptResponse returned = receipts.returnToSupplier(receipt.id(), new CreateSupplierReturnRequest("Trả 2 áo",
-            List.of(new CreateSupplierReturnRequest.Item(variant.getId(), 2))), actor.getId());
+        GoodsReceiptResponse returned = receipts.returnToSupplier(receipt.id(), new SupplierReturnRequest("Trả 2 áo",
+            List.of(new SupplierReturnRequest.Item(variant.getId(), 2))), actor.getId());
         assertEquals(13, variant.getStockQuantity());
         assertEquals(2, variant.getReservedQuantity());
         assertEquals(new BigDecimal("600.00"), returned.remainingAmount().setScale(2));
         assertEquals(2, returned.items().getFirst().returnedQuantity());
         create(10);
         assertEquals("INSUFFICIENT_STOCK", assertThrows(BusinessException.class, () ->
-            receipts.returnToSupplier(receipt.id(), new CreateSupplierReturnRequest("Không được lấy hàng đã giữ",
-                List.of(new CreateSupplierReturnRequest.Item(variant.getId(), 2))), actor.getId())).getCode());
-        assertThrows(BusinessException.class, () -> receipts.returnToSupplier(receipt.id(), new CreateSupplierReturnRequest("Vượt phiếu",
-            List.of(new CreateSupplierReturnRequest.Item(variant.getId(), 4))), actor.getId()));
+            receipts.returnToSupplier(receipt.id(), new SupplierReturnRequest("Không được lấy hàng đã giữ",
+                List.of(new SupplierReturnRequest.Item(variant.getId(), 2))), actor.getId())).getCode());
+        assertThrows(BusinessException.class, () -> receipts.returnToSupplier(receipt.id(), new SupplierReturnRequest("Vượt phiếu",
+            List.of(new SupplierReturnRequest.Item(variant.getId(), 4))), actor.getId()));
         assertThrows(BusinessException.class, () -> receipts.pay(receipt.id(),
-            new CreateSupplierPaymentRequest(new BigDecimal("700"), "CASH", null), actor.getId()));
+            new SupplierPaymentRequest(new BigDecimal("700"), "CASH", null), actor.getId()));
         assertThrows(BusinessException.class, () -> receipts.cancel(receipt.id(), actor.getId()));
     }
 
@@ -193,17 +197,17 @@ class OrderInventoryWorkflowTest extends WarehouseFixture {
     void paidSupplierReturnCreatesRefundBalanceAndPreventsOverRefund() {
         GoodsReceiptResponse receipt = receipt();
         receipts.post(receipt.id(), actor.getId());
-        receipts.pay(receipt.id(), new CreateSupplierPaymentRequest(new BigDecimal("1000"), "CASH", null), actor.getId());
-        GoodsReceiptResponse returned = receipts.returnToSupplier(receipt.id(), new CreateSupplierReturnRequest("Trả 2 áo",
-            List.of(new CreateSupplierReturnRequest.Item(variant.getId(), 2))), actor.getId());
+        receipts.pay(receipt.id(), new SupplierPaymentRequest(new BigDecimal("1000"), "CASH", null), actor.getId());
+        GoodsReceiptResponse returned = receipts.returnToSupplier(receipt.id(), new SupplierReturnRequest("Trả 2 áo",
+            List.of(new SupplierReturnRequest.Item(variant.getId(), 2))), actor.getId());
         assertEquals(new BigDecimal("400.00"), returned.supplierRefundDue().setScale(2));
         assertEquals(0, returned.remainingAmount().signum());
-        receipts.supplierRefund(receipt.id(), new CreateSupplierPaymentRequest(new BigDecimal("100"), "CASH", "First refund"), actor.getId());
+        receipts.supplierRefund(receipt.id(), new SupplierPaymentRequest(new BigDecimal("100"), "CASH", "First refund"), actor.getId());
         GoodsReceiptResponse finalRefund = receipts.supplierRefund(receipt.id(),
-            new CreateSupplierPaymentRequest(new BigDecimal("300"), "BANK_TRANSFER", "Final refund"), actor.getId());
+            new SupplierPaymentRequest(new BigDecimal("300"), "BANK_TRANSFER", "Final refund"), actor.getId());
         assertEquals(0, finalRefund.supplierRefundDue().signum());
         assertEquals(2, finalRefund.refunds().size());
         assertThrows(BusinessException.class, () -> receipts.supplierRefund(receipt.id(),
-            new CreateSupplierPaymentRequest(BigDecimal.ONE, "CASH", null), actor.getId()));
+            new SupplierPaymentRequest(BigDecimal.ONE, "CASH", null), actor.getId()));
     }
 }

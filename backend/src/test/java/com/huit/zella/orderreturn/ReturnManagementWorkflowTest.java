@@ -28,15 +28,16 @@ class ReturnManagementWorkflowTest extends WarehouseFixture {
     @Autowired com.huit.zella.payment.vnpay.PaymentRefundRepository paymentRefunds;
 
     private OrderResponse delivered() {
-        var order = orders.create(new CreateOrderRequest(actor.getId(), "Khách quản lý", "0900000000", "Test", null,
-                BigDecimal.ZERO, "ONLINE", List.of(new CreateOrderRequest.Item(variant.getId(), 2))), actor.getId());
+        var order = orders.create(new OrderRequest(actor.getId(), "Khách quản lý", "0900000000", "Test", null,
+                BigDecimal.ZERO, "ONLINE", List.of(new OrderRequest.Item(variant.getId(), 2))), actor.getId());
         orders.recordOnlinePayment(order.id(), order.totalAmount(), UUID.randomUUID().toString());
         orders.ship(order.id(), actor.getId()); orders.deliver(order.id(), actor.getId());
         return order;
     }
+
     private ReturnResponse request(OrderResponse order) {
-        return returns.create(new CreateReturnRequest(order.id(), "Trả một sản phẩm",
-                List.of(new CreateReturnRequest.Item(order.items().getFirst().id(), 1))), actor.getId());
+        return returns.create(new OrderReturnRequest(order.id(), "Trả một sản phẩm",
+                List.of(new OrderReturnRequest.Item(order.items().getFirst().id(), 1))), actor.getId());
     }
 
     @Test void invoiceAppearsOnceAndOrdersWithoutRequestsAreExcluded() {
@@ -72,8 +73,8 @@ class ReturnManagementWorkflowTest extends WarehouseFixture {
         mvc.perform(get("/api/v1/order-return/management")).andExpect(status().isUnauthorized());
         mvc.perform(get("/api/v1/order-return/management").with(user("customer").roles("USER"))).andExpect(status().isForbidden());
         mvc.perform(get("/api/v1/order-return/management").with(user("admin").roles("ADMIN"))).andExpect(status().isForbidden());
-        mvc.perform(get("/api/v1/order-return/management").with(user("superadmin").roles("SUPERADMIN"))).andExpect(status().isOk());
-        mvc.perform(get("/api/v1/order-return/management").with(user("employee").roles("CUSTOMER_SUPPORT"))).andExpect(status().isOk());
+        mvc.perform(get("/api/v1/order-return/management").with(user("administrator").authorities(new org.springframework.security.core.authority.SimpleGrantedAuthority("ORDER_RETURN_VIEW")))).andExpect(status().isOk());
+        mvc.perform(get("/api/v1/order-return/management").with(user("employee").authorities(new org.springframework.security.core.authority.SimpleGrantedAuthority("ORDER_RETURN_VIEW")))).andExpect(status().isOk());
     }
 
     @Test void timelyRequestCanBeProcessedAfterFourteenDays() {
@@ -83,10 +84,10 @@ class ReturnManagementWorkflowTest extends WarehouseFixture {
         persisted.getHistories().stream().filter(h -> "DELIVERED".equals(h.getNewStatus()))
             .forEach(h -> h.setCreatedAt(java.time.LocalDateTime.now(java.time.ZoneOffset.UTC).minusDays(15)));
         returns.approve(document.id(), actor.getId());
-        var received = returns.receive(document.id(), new ReceiveReturnRequest(document.items().stream()
-            .map(i -> new ReceiveReturnRequest.Item(i.id(), "INTACT")).toList()), actor.getId());
+        var received = returns.receive(document.id(), new ReturnReceiveRequest(document.items().stream()
+            .map(i -> new ReturnReceiveRequest.Item(i.id(), "INTACT")).toList()), actor.getId());
         assertEquals("RECEIVED", received.status());
-        assertEquals("COMPLETED", returns.complete(document.id(), new CompleteReturnRequest("BANK_TRANSFER", "Đã chuyển khoản"), actor.getId()).status());
+        assertEquals("COMPLETED", returns.complete(document.id(), new ReturnCompleteRequest("BANK_TRANSFER", "Đã chuyển khoản"), actor.getId()).status());
     }
 
     @Test void refundLedgerPersistsRequestMetadataAndUnicodeWithoutGatewayCall() {

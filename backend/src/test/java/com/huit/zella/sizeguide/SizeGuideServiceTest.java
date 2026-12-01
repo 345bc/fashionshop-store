@@ -1,5 +1,7 @@
 package com.huit.zella.sizeguide;
 
+import lombok.AccessLevel;
+import lombok.experimental.FieldDefaults;
 import com.huit.zella.common.exception.BusinessException;
 import com.huit.zella.product.ProductRepository;
 import com.huit.zella.productimage.ProductImageFileStorage;
@@ -11,11 +13,12 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.Mockito.*;
 
+@FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
 class SizeGuideServiceTest {
-    private final SizeGuideRepository guides = mock(SizeGuideRepository.class);
-    private final ProductRepository products = mock(ProductRepository.class);
-    private final ProductImageFileStorage storage = mock(ProductImageFileStorage.class);
-    private final SizeGuideService service = new SizeGuideService(guides, products, storage);
+    SizeGuideRepository guides = mock(SizeGuideRepository.class);
+    ProductRepository products = mock(ProductRepository.class);
+    ProductImageFileStorage storage = mock(ProductImageFileStorage.class);
+    SizeGuideService service = new SizeGuideService(guides, products, storage);
 
     @Test
     void cannotDeleteGuideUsedByProduct() {

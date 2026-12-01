@@ -41,25 +41,61 @@ class RefreshTokenWorkflowTest {
     }
 
     MvcResult login() throws Exception {
-        return mvc.perform(post("/api/v1/auth/login").contentType("application/json")
+        return loginAt("/api/v1/auth/login");
+    }
+
+    MvcResult adminLogin() throws Exception {
+        return loginAt("/api/v1/auth/admin/login");
+    }
+
+    MvcResult loginAt(String path) throws Exception {
+        return mvc.perform(post(path).contentType("application/json")
                 .content("{\"email\":\"" + user.getEmail() + "\",\"password\":\"TestPassword123!\"}"))
                 .andExpect(status().isOk()).andReturn();
     }
+
     Cookie cookie(MvcResult result, String name) { return result.getResponse().getCookie(name); }
+
     RefreshSession session(Cookie token) { return sessions.findForUpdate(RefreshTokenService.hash(token.getValue())).orElseThrow(); }
 
     @Test void onlyAdminCanCreateRoleAndDuplicateCodesAreRejected() throws Exception {
         user.getRoles().clear();user.getRoles().add(roles.findByRoleCode("ADMIN").orElseThrow());users.flush();
-        Cookie adminAccess=cookie(login(),"ACCESS_TOKEN");String code=("TEST_"+UUID.randomUUID().toString().replace("-","")).toUpperCase(java.util.Locale.ROOT);
+        Cookie adminAccess=cookie(adminLogin(),"ACCESS_TOKEN");String code=("TEST_"+UUID.randomUUID().toString().replace("-","")).toUpperCase(java.util.Locale.ROOT);
         String body="{\"roleCode\":\""+code.toLowerCase()+"\",\"roleName\":\"Vai trò thử nghiệm\",\"description\":\"Kiểm tra API\"}";
         mvc.perform(post("/api/v1/role").with(csrf()).cookie(adminAccess).contentType("application/json").content(body))
           .andExpect(status().isOk()).andExpect(jsonPath("$.data.roleCode").value(code));
         mvc.perform(post("/api/v1/role").with(csrf()).cookie(adminAccess).contentType("application/json").content(body))
           .andExpect(status().isConflict());
         user.getRoles().clear();user.getRoles().add(roles.findByRoleCode("SALES").orElseThrow());users.flush();
-        Cookie salesAccess=cookie(login(),"ACCESS_TOKEN");
+        Cookie salesAccess=cookie(adminLogin(),"ACCESS_TOKEN");
         mvc.perform(post("/api/v1/role").with(csrf()).cookie(salesAccess).contentType("application/json").content(body))
           .andExpect(status().isForbidden());
+    }
+
+    @Test void storefrontRejectsEmployeeButAllowsExplicitCustomerRole() throws Exception {
+        var customerRole = roles.findByRoleCode("USER").orElseThrow();
+        user.getRoles().clear();
+        user.getRoles().add(roles.findByRoleCode("SALES").orElseThrow());
+        users.flush();
+        long count = sessions.count();
+        var denied = mvc.perform(post("/api/v1/auth/login").contentType("application/json")
+                        .content("{\"email\":\""+user.getEmail()+"\",\"password\":\"TestPassword123!\"}"))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.code").value("STOREFRONT_ACCESS_DENIED")).andReturn();
+        assertNull(cookie(denied, "ACCESS_TOKEN"));
+        assertNull(cookie(denied, "REFRESH_TOKEN"));
+        assertEquals(count, sessions.count());
+
+        user.getRoles().add(customerRole);
+        users.flush();
+        var customer = login();
+        assertEquals("USER", accessTokens.decode(cookie(customer, "ACCESS_TOKEN").getValue()).getClaimAsString("activeRole"));
+        var employee = adminLogin();
+        var sales = mvc.perform(post("/api/v1/auth/select-role").with(csrf()).cookie(cookie(employee, "ACCESS_TOKEN"))
+                        .contentType("application/json").content("{\"role\":\"SALES\"}"))
+                .andExpect(status().isOk()).andReturn();
+        mvc.perform(get("/api/v1/me/orders").cookie(cookie(sales, "ACCESS_TOKEN")))
+                .andExpect(status().isForbidden());
     }
 
     @Test void adminLoginRejectsCustomerWithoutIssuingCookies() throws Exception {
@@ -93,10 +129,26 @@ class RefreshTokenWorkflowTest {
         assertNotNull(refresh); assertTrue(refresh.isHttpOnly()); assertEquals("Lax", refresh.getAttribute("SameSite"));
         assertEquals(7 * 24 * 3600, refresh.getMaxAge());
         assertNotEquals(refresh.getValue(), session(refresh).getTokenHash());
-        mvc.perform(post("/api/v1/auth/refresh").cookie(refresh)).andExpect(status().isForbidden());
-        var renewed = mvc.perform(post("/api/v1/auth/refresh").with(csrf()).cookie(refresh, new Cookie("ACCESS_TOKEN", "expired")))
+        var csrfResponse = mvc.perform(get("/api/v1/auth/csrf"))
+                .andExpect(status().isOk()).andReturn();
+        Cookie csrfCookie = cookie(csrfResponse, "XSRF-TOKEN");
+        assertNotNull(csrfCookie);
+        var csrfPayload = new com.fasterxml.jackson.databind.ObjectMapper()
+                .readTree(csrfResponse.getResponse().getContentAsString()).path("data");
+        String csrfHeader = csrfPayload.path("headerName").asText();
+        String csrfToken = csrfPayload.path("token").asText();
+        assertEquals("X-XSRF-TOKEN", csrfHeader);
+        assertEquals(csrfCookie.getValue(), csrfToken);
+        mvc.perform(post("/api/v1/auth/refresh").cookie(refresh, csrfCookie))
+                .andExpect(status().isForbidden()).andExpect(jsonPath("$.code").value("ACCESS_DENIED"));
+        mvc.perform(post("/api/v1/auth/refresh").cookie(refresh, csrfCookie).header(csrfHeader, "incorrect"))
+                .andExpect(status().isForbidden());
+        var renewed = mvc.perform(post("/api/v1/auth/refresh").header(csrfHeader, csrfToken)
+                        .cookie(refresh, csrfCookie, new Cookie("ACCESS_TOKEN", "expired")))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.data.id").value(user.getId())).andReturn();
         mvc.perform(get("/api/v1/auth/me").cookie(cookie(renewed, "ACCESS_TOKEN"))).andExpect(status().isOk());
+        mvc.perform(get("/api/v1/auth/me")).andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.code").value("UNAUTHENTICATED"));
     }
 
     @Test void rotationHandlesConcurrentRefreshAndRejectsLaterReplay() throws Exception {
@@ -144,7 +196,7 @@ class RefreshTokenWorkflowTest {
         user.getRoles().add(roles.findByRoleCode("ADMIN").orElseThrow());
         user.getRoles().add(roles.findByRoleCode("SALES").orElseThrow());
         users.flush();
-        var logged = login();
+        var logged = adminLogin();
         var claims = accessTokens.decode(cookie(logged, "ACCESS_TOKEN").getValue());
         assertFalse(claims.hasClaim("roles"));
         assertNull(claims.getClaimAsString("activeRole"));
@@ -177,7 +229,7 @@ class RefreshTokenWorkflowTest {
 
     @Test void pendingSessionCannotBeReplayedAfterSelectionOrLogout() throws Exception {
         user.getRoles().add(roles.findByRoleCode("SALES").orElseThrow()); users.flush();
-        var logged=login();Cookie pending=cookie(logged,"ACCESS_TOKEN");
+        var logged=adminLogin();Cookie pending=cookie(logged,"ACCESS_TOKEN");
         var selected=mvc.perform(post("/api/v1/auth/select-role").with(csrf()).cookie(pending)
                 .contentType("application/json").content("{\"role\":\"SALES\"}"))
                 .andExpect(status().isOk()).andReturn();
@@ -188,7 +240,7 @@ class RefreshTokenWorkflowTest {
                 .andExpect(status().isOk());
         mvc.perform(get("/api/v1/auth/me").cookie(cookie(selected,"ACCESS_TOKEN")))
                 .andExpect(status().isUnauthorized());
-        var another=login();
+        var another=adminLogin();
         mvc.perform(post("/api/v1/auth/logout").with(csrf()).cookie(cookie(another,"ACCESS_TOKEN")))
                 .andExpect(status().isOk());
         mvc.perform(post("/api/v1/auth/select-role").with(csrf()).cookie(cookie(another,"ACCESS_TOKEN"))
@@ -213,7 +265,11 @@ class RefreshTokenWorkflowTest {
             user.getRoles().add(roles.findByRoleCode(role.name()).orElseThrow());
         }
         users.flush();
-        Cookie access = cookie(login(), "ACCESS_TOKEN");
+        assertTrue(roles.findByRoleCode("SUPERADMIN").isEmpty());
+        var adminPermissions = roles.findByRoleCode("ADMIN").orElseThrow().getPermissions();
+        assertTrue(adminPermissions.containsAll(java.util.Set.of("INVENTORY_VIEW", "CAMPAIGN_VIEW", "ORDER_RETURN_APPROVE")));
+        assertFalse(adminPermissions.contains("STOREFRONT_LOGIN"));
+        Cookie access = cookie(adminLogin(), "ACCESS_TOKEN");
         for (String role : new String[]{"ADMIN", "SALES", "WAREHOUSE", "CUSTOMER_SUPPORT", "MARKETING", "USER"}) {
             var selected = mvc.perform(post("/api/v1/auth/select-role").with(csrf()).cookie(access)
                     .contentType("application/json").content("{\"role\":\"" + role + "\"}"))
@@ -223,14 +279,14 @@ class RefreshTokenWorkflowTest {
             boolean admin = role.equals("ADMIN");
             mvc.perform(get("/api/v1/user").cookie(active)).andExpect(status().is(admin ? 200 : 403));
             mvc.perform(get("/api/v1/inventory").cookie(active))
-                    .andExpect(status().is(role.equals("WAREHOUSE") ? 200 : 403));
+                    .andExpect(status().is(admin || role.equals("WAREHOUSE") ? 200 : 403));
             mvc.perform(get("/api/v1/campaigns/voucher").cookie(active))
-                    .andExpect(status().is(role.equals("MARKETING") ? 200 : 403));
+                    .andExpect(status().is(admin || role.equals("MARKETING") ? 200 : 403));
             mvc.perform(get("/api/v1/customers").cookie(active))
                     .andExpect(status().is(admin || role.equals("SALES") || role.equals("CUSTOMER_SUPPORT") ? 200 : 403));
             mvc.perform(post("/api/v1/inventory/adjustments").with(csrf()).cookie(active)
                     .contentType("application/json").content("{}"))
-                    .andExpect(status().is(role.equals("WAREHOUSE") ? 400 : 403));
+                    .andExpect(status().is(admin || role.equals("WAREHOUSE") ? 400 : 403));
             if (!admin) {
                 mvc.perform(post("/api/v1/order/1/refunded").with(csrf()).cookie(active)
                         .contentType("application/json").content("{\"note\":\"test\"}"))

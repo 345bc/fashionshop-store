@@ -22,7 +22,7 @@ import java.util.List;
 @RequiredArgsConstructor
 @FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
 public class ProductController {
-    @PreAuthorize("hasAnyRole('ADMIN','MARKETING')")
+    @PreAuthorize("hasAuthority('PRODUCT_EDIT_CONTENT')")
     @PatchMapping("/{id}/content")
     public ApiResponse<ProductResponse> updateContent(@PathVariable Long id,
             @Valid @RequestBody ProductContentRequest request) {
@@ -118,8 +118,6 @@ public class ProductController {
         return ApiResponse.success(productService.getProductDetail(slug));
     }
 
-
-
     @GetMapping
     public ApiResponse<PageResponse<ProductResponse>> list(
             @RequestParam(required = false) String q,
@@ -134,31 +132,31 @@ public class ProductController {
         )));
     }
 
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("hasAuthority('PRODUCT_CREATE')")
     @PostMapping
     public ResponseEntity<ApiResponse<ProductResponse>> create(
-            @Valid @RequestBody CreateProductRequest request
+            @Valid @RequestBody ProductRequest request
     ) {
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(ApiResponse.success(productService.create(request)));
     }
 
-    @PreAuthorize("hasAnyRole('ADMIN','SALES','WAREHOUSE','MARKETING')")
+    @PreAuthorize("hasAuthority('PRODUCT_VIEW')")
     @GetMapping("/{id}")
     public ApiResponse<ProductResponse> get(@PathVariable Long id) {
         return ApiResponse.success(productService.get(id));
     }
 
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("hasAuthority('PRODUCT_EDIT')")
     @PutMapping("/{id}")
     public ApiResponse<ProductResponse> update(
             @PathVariable Long id,
-            @Valid @RequestBody CreateProductRequest request
+            @Valid @RequestBody ProductRequest request
     ) {
         return ApiResponse.success(productService.update(id, request));
     }
 
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("hasAuthority('PRODUCT_DELETE')")
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void delete(@PathVariable Long id) {

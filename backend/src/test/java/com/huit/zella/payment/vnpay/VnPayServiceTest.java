@@ -1,5 +1,8 @@
 package com.huit.zella.payment.vnpay;
 
+    import lombok.AccessLevel;
+import lombok.experimental.FieldDefaults;
+import lombok.experimental.NonFinal;
 import com.huit.zella.common.exception.BusinessException;
 import com.huit.zella.order.*;
 import java.lang.reflect.Proxy;
@@ -13,22 +16,24 @@ import org.springframework.util.LinkedMultiValueMap;
 import org.springframework.util.MultiValueMap;
 import static org.junit.jupiter.api.Assertions.*;
 
+@FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
 class VnPayServiceTest {
-    private final Clock clock = Clock.fixed(Instant.parse("2026-10-09T00:00:00Z"), ZoneOffset.UTC);
-    private final Order order = order();
-    private final VnPayProperties properties = properties();
-    private int paymentCalls;
-    private final OrderRepository repository = (OrderRepository) Proxy.newProxyInstance(
+    Clock clock = Clock.fixed(Instant.parse("2026-10-09T00:00:00Z"), ZoneOffset.UTC);
+    Order order = order();
+    VnPayProperties properties = properties();
+    @NonFinal private int paymentCalls;
+    OrderRepository repository = (OrderRepository) Proxy.newProxyInstance(
             OrderRepository.class.getClassLoader(), new Class<?>[]{OrderRepository.class}, (proxy, method, args) -> {
                 if (method.getName().equals("findByIdForUpdate")) return order.getId().equals(args[0]) ? Optional.of(order) : Optional.empty();
                 if (method.getName().equals("flush")) return null;
                 throw new UnsupportedOperationException(method.getName());
             });
-    private final OrderService orders = new OrderService(repository, null, null, null, clock, null, null, org.mockito.Mockito.mock(com.huit.zella.loyalty.LoyaltyService.class), org.mockito.Mockito.mock(com.huit.zella.voucher.VoucherService.class), org.mockito.Mockito.mock(com.huit.zella.mail.OrderEmails.class)) {
+    OrderService orders = new OrderService(repository, null, null, null, clock, null, null, org.mockito.Mockito.mock(com.huit.zella.loyalty.LoyaltyService.class), org.mockito.Mockito.mock(com.huit.zella.voucher.VoucherService.class), org.mockito.Mockito.mock(com.huit.zella.mail.OrderEmails.class)) {
         @Override public CheckoutOrderResponse checkoutStatus(String code, String token) {
             if (!"checkout-token".equals(token)) throw new BusinessException(org.springframework.http.HttpStatus.FORBIDDEN, "TOKEN", "Invalid token");
             return new CheckoutOrderResponse(order.getId(), code, "PENDING", "PENDING", order.getTotalAmount(), null, null, List.of(), order.getSubtotal(), order.getShippingFee(), order.getDiscountAmount(), null);
         }
+
         @Override public OrderResponse recordOnlinePayment(Long id, BigDecimal amount, String reference) {
             paymentCalls++;
             assertEquals(order.getId(), id); assertEquals(0, order.getTotalAmount().compareTo(amount));
@@ -36,7 +41,7 @@ class VnPayServiceTest {
             return null;
         }
     };
-    private final VnPayService service = new VnPayService(properties, orders, repository, clock);
+    VnPayService service = new VnPayService(properties, orders, repository, clock);
 
     @Test void buildsSignedSandboxUrlWithServerAmountAndFiveMinuteExpiryInVietnamTime() {
         String url = service.payment(order.getCode(), "checkout-token", "127.0.0.1").checkoutUrl();
@@ -141,6 +146,7 @@ class VnPayServiceTest {
         MultiValueMap<String, String> query = new LinkedMultiValueMap<>(); fields.forEach(query::add);
         query.add("vnp_SecureHash", VnPaySignature.sign(fields, properties.getHashSecret())); return query;
     }
+
     private MultiValueMap<String, String> parse(String url) {
         MultiValueMap<String, String> result = new LinkedMultiValueMap<>();
         for (String part : URI.create(url).getRawQuery().split("&")) {
@@ -149,10 +155,12 @@ class VnPayServiceTest {
         }
         return result;
     }
+
     private Order order() {
         Order value = new Order(); value.setId(123L); value.setCode("ORD-123"); value.setTotalAmount(new BigDecimal("530000"));
         value.setPaymentExpiresAt(LocalDateTime.now(clock).plusMinutes(5)); return value;
     }
+
     private VnPayProperties properties() {
         VnPayProperties value = new VnPayProperties(); value.setEnabled(true); value.setTmnCode("TEST1234");
         value.setHashSecret("sandbox-secret"); return value;

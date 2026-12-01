@@ -1,5 +1,7 @@
 package com.huit.zella.chat;
 
+import lombok.AccessLevel;
+import lombok.experimental.FieldDefaults;
 import com.huit.zella.product.ProductCardResponse;
 import com.huit.zella.product.ProductService;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -7,16 +9,20 @@ import org.springframework.stereotype.Service;
 
 import java.util.*;
 
-/**
- * Catalog lookup runs after inference, without holding a transaction during the AI request.
- */
+
+@FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
 @Service
 public class RecognitionCatalogService {
-    public record Suggestion(String label, String color, boolean colorMatched, List<ProductCardResponse> products) {
+    public record Suggestion(
+            String label,
+            String color,
+            boolean colorMatched,
+            List<ProductCardResponse> products
+    ) {
     }
 
-    private final JdbcTemplate jdbc;
-    private final ProductService products;
+    JdbcTemplate jdbc;
+    ProductService products;
 
     public RecognitionCatalogService(JdbcTemplate jdbc, ProductService products) {
         this.jdbc = jdbc;
@@ -50,16 +56,21 @@ public class RecognitionCatalogService {
         return switch (color.trim().toLowerCase(Locale.ROOT)) {
             case "black" -> List.of("black");
             case "white", "off white", "cream" -> List.of("white", "off white", "cream");
-            case "gray", "grey", "grey melange", "charcoal", "silver", "blue gray", "blue grey" -> List.of("gray", "grey", "grey melange", "charcoal", "silver", "blue gray", "blue grey");
-            case "blue", "navy blue", "turquoise blue", "teal", "ice blue" -> List.of("blue", "navy blue", "turquoise blue", "teal", "ice blue");
-            case "green", "olive", "sea green", "lime green", "fluorescent green", "light green" -> List.of("green", "olive", "sea green", "lime green", "fluorescent green", "light green");
+            case "gray", "grey", "grey melange", "charcoal", "silver", "blue gray", "blue grey" ->
+                    List.of("gray", "grey", "grey melange", "charcoal", "silver", "blue gray", "blue grey");
+            case "blue", "navy blue", "turquoise blue", "teal", "ice blue" ->
+                    List.of("blue", "navy blue", "turquoise blue", "teal", "ice blue");
+            case "green", "olive", "sea green", "lime green", "fluorescent green", "light green" ->
+                    List.of("green", "olive", "sea green", "lime green", "fluorescent green", "light green");
             case "red", "maroon", "burgundy" -> List.of("red", "maroon", "burgundy");
             case "pink", "rose", "magenta" -> List.of("pink", "rose", "magenta");
             case "purple", "lavender", "mauve", "periwinkle" -> List.of("purple", "lavender", "mauve", "periwinkle");
             case "yellow", "mustard", "gold" -> List.of("yellow", "mustard", "gold");
             case "orange", "rust" -> List.of("orange", "rust");
-            case "brown", "coffee brown", "mushroom brown", "tan" -> List.of("brown", "coffee brown", "mushroom brown", "tan");
-            case "beige", "khaki", "nude", "skin", "taupe", "peach" -> List.of("beige", "khaki", "nude", "skin", "taupe", "peach");
+            case "brown", "coffee brown", "mushroom brown", "tan" ->
+                    List.of("brown", "coffee brown", "mushroom brown", "tan");
+            case "beige", "khaki", "nude", "skin", "taupe", "peach" ->
+                    List.of("beige", "khaki", "nude", "skin", "taupe", "peach");
             case "multi" -> List.of("multi");
             default -> List.of();
         };

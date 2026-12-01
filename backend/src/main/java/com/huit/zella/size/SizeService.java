@@ -32,7 +32,7 @@ public class SizeService {
     }
 
     @Transactional
-    public SizeResponse create(CreateSizeRequest request) {
+    public SizeResponse create(SizeRequest request) {
         String name = sizeName(request.name());
         if (sizeRepository.existsByNameIgnoreCase(name)) {
             throw new BusinessException(HttpStatus.CONFLICT, "SIZE_ALREADY_EXISTS", "Size already exists");
@@ -44,7 +44,7 @@ public class SizeService {
     }
 
     @Transactional
-    public SizeResponse update(Integer id, CreateSizeRequest request) {
+    public SizeResponse update(Integer id, SizeRequest request) {
         Size size = requireSize(id);
         String name = sizeName(request.name());
         if (sizeRepository.existsByNameIgnoreCaseAndIdNot(name, id)) {

@@ -15,10 +15,12 @@ class PostRecommendationsTest {
         verify(posts).findAll(any(Specification.class),argThat((Pageable p)->p.getPageSize()==3&&p.getSort().getOrderFor("publishedAt").isDescending()));
         verify(posts).findAll(any(Specification.class),argThat((Pageable p)->p.getPageSize()==2&&p.getSort().getOrderFor("viewCount").isDescending()));
     }
+
     @Test void noPublishedPostsReturnsNoSuggestions(){
         var posts=mock(PostRepository.class);when(posts.findAll(any(Specification.class),any(Pageable.class))).thenReturn(Page.empty());
         assertTrue(new PostService(posts,mock(PostCategoryRepository.class)).recommendations().isEmpty());
     }
+
     @Test void bothNewestAndPopularQueriesAreRestrictedToSelectedCategory(){
         var posts=mock(PostRepository.class);
         when(posts.findAll(any(Specification.class),any(Pageable.class))).thenReturn(Page.empty());
@@ -30,5 +32,6 @@ class PostRecommendationsTest {
         for(var spec:specs.getAllValues()) spec.toPredicate(root,null,cb);
         verify(cb,times(2)).equal(root.get("category").get("id"),7L);
     }
+
     Post post(long id){Post p=new Post();p.setId(id);PostCategory c=new PostCategory();c.setId(1L);p.setCategory(c);return p;}
 }

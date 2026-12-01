@@ -1,5 +1,7 @@
 package com.huit.zella.config;
 
+import lombok.AccessLevel;
+import lombok.experimental.FieldDefaults;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -15,9 +17,10 @@ import java.io.IOException;
 import java.time.Instant;
 import java.util.List;
 
+@FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
 @Component
 class ApiSecurityErrorHandler implements AuthenticationEntryPoint, AccessDeniedHandler {
-    private final ObjectMapper objectMapper;
+    ObjectMapper objectMapper;
 
     public ApiSecurityErrorHandler() {
         this.objectMapper = new ObjectMapper();

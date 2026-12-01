@@ -32,6 +32,14 @@ class OrdersProvider extends ChangeNotifier {
     loadItems();
   }
 
+  void resetFilters() {
+    query = '';
+    status = 'all';
+    currentPage = 0;
+    _requestId++;
+    isLoading = false;
+  }
+
   Future<void> loadItems() async {
     isLoading = true;
     error = null;

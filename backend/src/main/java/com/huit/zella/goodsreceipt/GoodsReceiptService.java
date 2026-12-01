@@ -9,6 +9,8 @@ import com.huit.zella.inventory.InventoryMovementRepository;
 import com.huit.zella.inventory.InventoryService;
 import com.huit.zella.productvariant.ProductVariantRepository;
 import com.huit.zella.supplier.SupplierRepository;
+import lombok.AccessLevel;
+import lombok.experimental.FieldDefaults;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -19,15 +21,16 @@ import java.math.RoundingMode;
 import java.time.Instant;
 import java.util.*;
 
+@FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
 @Service
 @RequiredArgsConstructor
 public class GoodsReceiptService {
-    private final GoodsReceiptRepository receipts;
-    private final SupplierRepository suppliers;
-    private final ProductVariantRepository variants;
-    private final UserRepository users;
-    private final InventoryService inventory;
-    private final InventoryMovementRepository movements;
+    GoodsReceiptRepository receipts;
+    SupplierRepository suppliers;
+    ProductVariantRepository variants;
+    UserRepository users;
+    InventoryService inventory;
+    InventoryMovementRepository movements;
     private static final BigDecimal MAX_AMOUNT = new BigDecimal("9999999999999999.99");
 
     @Transactional(readOnly = true)
@@ -45,7 +48,7 @@ public class GoodsReceiptService {
     }
 
     @Transactional
-    public GoodsReceiptResponse create(CreateGoodsReceiptRequest request, Long actorId) {
+    public GoodsReceiptResponse create(GoodsReceiptRequest request, Long actorId) {
         var receipt = new GoodsReceipt();
         receipt.setCode("GR-" + UUID.randomUUID().toString().toUpperCase(Locale.ROOT));
         receipt.setCreatedBy(users.getReferenceById(actorId));
@@ -54,7 +57,7 @@ public class GoodsReceiptService {
     }
 
     @Transactional
-    public GoodsReceiptResponse update(Long id, CreateGoodsReceiptRequest request) {
+    public GoodsReceiptResponse update(Long id, GoodsReceiptRequest request) {
         var receipt = lock(id);
         requireStatus(receipt, "DRAFT");
         apply(receipt, request);
@@ -120,7 +123,7 @@ public class GoodsReceiptService {
     }
 
     @Transactional
-    public GoodsReceiptResponse pay(Long id, CreateSupplierPaymentRequest request, Long actorId) {
+    public GoodsReceiptResponse pay(Long id, SupplierPaymentRequest request, Long actorId) {
         var receipt = lock(id);
         requireStatus(receipt, "POSTED");
         BigDecimal paid = receipt.getPayments().stream().map(SupplierPayment::getAmount).reduce(BigDecimal.ZERO, BigDecimal::add);
@@ -140,7 +143,7 @@ public class GoodsReceiptService {
     }
 
     @Transactional
-    public GoodsReceiptResponse returnToSupplier(Long id, CreateSupplierReturnRequest request, Long actorId) {
+    public GoodsReceiptResponse returnToSupplier(Long id, SupplierReturnRequest request, Long actorId) {
         GoodsReceipt receipt = lock(id);
         requireStatus(receipt, "POSTED");
         SupplierReturn document = new SupplierReturn();
@@ -150,8 +153,8 @@ public class GoodsReceiptService {
         document.setCreatedBy(users.getReferenceById(actorId));
         BigDecimal credit = BigDecimal.ZERO;
         Set<Long> ids = new HashSet<>();
-        for (CreateSupplierReturnRequest.Item line : request.items().stream()
-                .sorted(Comparator.comparing(CreateSupplierReturnRequest.Item::variantId)).toList()) {
+        for (SupplierReturnRequest.Item line : request.items().stream()
+                .sorted(Comparator.comparing(SupplierReturnRequest.Item::variantId)).toList()) {
             if (!ids.add(line.variantId())) throw error("DUPLICATE_VARIANT", "SKU bị trùng trong phiếu trả");
             GoodsReceiptItem received = receipt.getItems().stream().filter(i -> i.getVariant().getId().equals(line.variantId()))
                     .findFirst().orElseThrow(() -> error("INVALID_RETURN_VARIANT", "SKU không thuộc phiếu nhập"));
@@ -184,7 +187,7 @@ public class GoodsReceiptService {
     }
 
     @Transactional
-    public GoodsReceiptResponse supplierRefund(Long id, CreateSupplierPaymentRequest request, Long actorId) {
+    public GoodsReceiptResponse supplierRefund(Long id, SupplierPaymentRequest request, Long actorId) {
         GoodsReceipt receipt = lock(id);
         requireStatus(receipt, "POSTED");
         BigDecimal paid = receipt.getPayments().stream().map(SupplierPayment::getAmount).reduce(BigDecimal.ZERO, BigDecimal::add);
@@ -204,7 +207,7 @@ public class GoodsReceiptService {
         return GoodsReceiptResponse.from(receipt);
     }
 
-    private void apply(GoodsReceipt receipt, CreateGoodsReceiptRequest request) {
+    private void apply(GoodsReceipt receipt, GoodsReceiptRequest request) {
         var supplier = suppliers.findByIdAndIsActiveTrue(request.supplierId())
                 .orElseThrow(() -> error("SUPPLIER_NOT_FOUND", "Không tìm thấy nhà cung cấp đang hoạt động"));
         Map<Long, GoodsReceiptItem> lines = new LinkedHashMap<>();

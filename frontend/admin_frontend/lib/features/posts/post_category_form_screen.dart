@@ -5,6 +5,8 @@ import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:material_symbols_icons/symbols.dart';
 
+import '../../widgets/common/form_draft_guard.dart';
+
 import '../../core/network/api_client.dart';
 import '../../theme/app_theme.dart';
 
@@ -22,7 +24,8 @@ class PostCategoryFormScreen extends StatefulWidget {
   State<PostCategoryFormScreen> createState() => _PostCategoryFormScreenState();
 }
 
-class _PostCategoryFormScreenState extends State<PostCategoryFormScreen> {
+class _PostCategoryFormScreenState extends State<PostCategoryFormScreen>
+    with FormDraftGuard<PostCategoryFormScreen> {
   final _form = GlobalKey<FormState>();
   late final TextEditingController _name;
   late bool _active;
@@ -33,11 +36,26 @@ class _PostCategoryFormScreenState extends State<PostCategoryFormScreen> {
   String? _error;
 
   @override
+  List<Object?> get draftValues => [
+    _name.text,
+    _active,
+    _thumbnail,
+    _coverBytes,
+  ];
+
+  @override
+  bool get draftBusy => _saving;
+
+  @override
+  void leaveDraft() => widget.onClose();
+
+  @override
   void initState() {
     super.initState();
     _name = TextEditingController(text: widget.category?['name']);
     _active = widget.category?['active'] ?? true;
     _thumbnail = widget.category?['thumbnail'];
+    captureDraft();
   }
 
   @override
@@ -159,7 +177,7 @@ class _PostCategoryFormScreenState extends State<PostCategoryFormScreen> {
                       children: [
                         IconButton(
                           tooltip: 'Về danh sách danh mục bài viết',
-                          onPressed: widget.onClose,
+                          onPressed: requestClose,
                           icon: const Icon(Symbols.arrow_back, size: 20),
                         ),
                         const SizedBox(width: 8),
@@ -240,7 +258,7 @@ class _PostCategoryFormScreenState extends State<PostCategoryFormScreen> {
                       runSpacing: 12,
                       children: [
                         TextButton(
-                          onPressed: widget.onClose,
+                          onPressed: requestClose,
                           child: const Text('Hủy'),
                         ),
                         FilledButton.icon(

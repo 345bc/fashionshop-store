@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../../../widgets/common/searchable_select_field.dart';
+
 import '../providers/feedback_provider.dart';
 
 class FeedbackCategoryFilters extends StatelessWidget {
@@ -25,10 +27,9 @@ class FeedbackCategoryFilters extends StatelessWidget {
       children: [
         SizedBox(
           width: 210,
-          child: DropdownButtonFormField<int>(
+          child: SearchableSelectField<int>(
             key: ValueKey('parent-${f.parentId}-$catalog'),
             initialValue: f.parentId,
-            isExpanded: true,
             decoration: const InputDecoration(labelText: 'Danh mục cha'),
             items: [
               const DropdownMenuItem<int>(
@@ -44,10 +45,9 @@ class FeedbackCategoryFilters extends StatelessWidget {
         ),
         SizedBox(
           width: 210,
-          child: DropdownButtonFormField<int>(
+          child: SearchableSelectField<int>(
             key: ValueKey('child-${f.categoryId}-${f.parentId}-$catalog'),
             initialValue: f.categoryId,
-            isExpanded: true,
             decoration: const InputDecoration(labelText: 'Danh mục con'),
             items: [
               const DropdownMenuItem<int>(

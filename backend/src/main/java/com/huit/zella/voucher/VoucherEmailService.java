@@ -1,5 +1,7 @@
 package com.huit.zella.voucher;
 
+import lombok.AccessLevel;
+import lombok.experimental.FieldDefaults;
 import com.huit.zella.common.exception.BusinessException;
 import com.huit.zella.customer.CustomerRepository;
 import com.huit.zella.mail.EmailQueue;
@@ -16,16 +18,17 @@ import java.time.*;
 import java.time.format.DateTimeFormatter;
 import java.util.*;
 
+@FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
 @Service
 public class VoucherEmailService {
     private static final Set<String> TIERS = Set.of("STANDARD", "SILVER", "GOLD");
-    private final VoucherRepository vouchers;
-    private final CustomerRepository customers;
-    private final VoucherEmailRecipientRepository recipients;
-    private final EmailQueue queue;
-    private final VoucherEmailBatchWriter batch;
-    private final Clock clock;
-    private final long spacingMs;
+    VoucherRepository vouchers;
+    CustomerRepository customers;
+    VoucherEmailRecipientRepository recipients;
+    EmailQueue queue;
+    VoucherEmailBatchWriter batch;
+    Clock clock;
+    long spacingMs;
 
     public VoucherEmailService(VoucherRepository vouchers, CustomerRepository customers,
             VoucherEmailRecipientRepository recipients, EmailQueue queue, VoucherEmailBatchWriter batch, Clock clock,
@@ -34,12 +37,31 @@ public class VoucherEmailService {
         this.queue = queue; this.batch = batch; this.clock = clock; this.spacingMs = Math.max(1000, spacingMs);
     }
 
-    public record Recipient(String name, String email, String tier) {}
-    public record Preview(int eligible, int alreadyQueued, int invalidEmails, int toQueue,
-                          Integer remainingUses, String audienceKey, List<Recipient> sample,
-                          String subject, String emailBody) {}
-    public record SendResult(int queued, int alreadyQueued) {}
-    private record Audience(List<Recipient> pending, int alreadyQueued, int invalidEmails) {}
+    public record Recipient(
+            String name,
+            String email,
+            String tier
+    ) {}
+    public record Preview(
+            int eligible,
+            int alreadyQueued,
+            int invalidEmails,
+            int toQueue,
+            Integer remainingUses,
+            String audienceKey,
+            List<Recipient> sample,
+            String subject,
+            String emailBody
+    ) {}
+    public record SendResult(
+            int queued,
+            int alreadyQueued
+    ) {}
+    private record Audience(
+            List<Recipient> pending,
+            int alreadyQueued,
+            int invalidEmails
+    ) {}
 
     @Transactional(readOnly = true)
     public Preview preview(Long id, Set<String> tiers) {

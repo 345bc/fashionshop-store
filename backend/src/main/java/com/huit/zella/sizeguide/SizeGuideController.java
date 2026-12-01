@@ -24,6 +24,7 @@ public class SizeGuideController {
     SizeGuideService sizeGuideService;
     SizeGuideImageUploadService imageUploadService;
 
+    @PreAuthorize("hasAuthority('SIZE_GUIDE_VIEW')")
     @GetMapping
     public ApiResponse<PageResponse<SizeGuideResponse>> list(
             @RequestParam(required = false) String q,
@@ -38,25 +39,25 @@ public class SizeGuideController {
         )));
     }
 
-    @PreAuthorize("hasAnyRole('ADMIN')")
+    @PreAuthorize("hasAuthority('SIZE_GUIDE_CREATE')")
     @PostMapping
-    public ResponseEntity<ApiResponse<SizeGuideResponse>> create(@Valid @RequestBody CreateSizeGuideRequest request) {
+    public ResponseEntity<ApiResponse<SizeGuideResponse>> create(@Valid @RequestBody SizeGuideRequest request) {
         return ResponseEntity.status(HttpStatus.CREATED).body(ApiResponse.success(sizeGuideService.create(request)));
     }
 
-    @PreAuthorize("hasAnyRole('ADMIN')")
+    @PreAuthorize("hasAuthority('SIZE_GUIDE_EDIT')")
     @PutMapping("/{id}")
-    public ApiResponse<SizeGuideResponse> update(@PathVariable Long id, @Valid @RequestBody CreateSizeGuideRequest request) {
+    public ApiResponse<SizeGuideResponse> update(@PathVariable Long id, @Valid @RequestBody SizeGuideRequest request) {
         return ApiResponse.success(sizeGuideService.update(id, request));
     }
 
-    @PreAuthorize("hasAnyRole('ADMIN')")
+    @PreAuthorize("hasAuthority('SIZE_GUIDE_IMAGE_UPLOAD')")
     @PostMapping(value = "/{id}/image", consumes = "multipart/form-data")
     public ApiResponse<SizeGuideResponse> uploadImage(@PathVariable Long id, @RequestParam("file") MultipartFile file) {
         return ApiResponse.success(imageUploadService.upload(id, file));
     }
 
-    @PreAuthorize("hasAnyRole('ADMIN')")
+    @PreAuthorize("hasAuthority('SIZE_GUIDE_IMAGE_REMOVE')")
     @DeleteMapping("/{id}/image")
     public ApiResponse<SizeGuideResponse> removeImage(@PathVariable Long id) {
         return ApiResponse.success(sizeGuideService.removeImage(id));

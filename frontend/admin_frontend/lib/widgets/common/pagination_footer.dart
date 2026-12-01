@@ -1,5 +1,6 @@
 import 'package:material_symbols_icons/symbols.dart';
 import 'package:flutter/material.dart';
+
 import '../../theme/app_theme.dart';
 
 class PaginationFooter extends StatelessWidget {
@@ -7,7 +8,7 @@ class PaginationFooter extends StatelessWidget {
   final int totalPages;
   final int totalElements;
   final int pageSize;
-  final ValueChanged<int> onPageChanged;
+  final ValueChanged<int>? onPageChanged;
 
   const PaginationFooter({
     super.key,
@@ -22,38 +23,52 @@ class PaginationFooter extends StatelessWidget {
   Widget build(BuildContext context) {
     if (totalElements == 0) return const SizedBox.shrink();
 
+    final changePage = onPageChanged;
     final start = currentPage * pageSize + 1;
     final end = (start + pageSize - 1).clamp(1, totalElements);
 
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          Text(
-            'Hiển thị $start-$end trong số $totalElements mục',
-            style: const TextStyle(color: AppTheme.textSecondary, fontSize: 13),
-          ),
-          Row(
-            children: [
-              _buildPageButton(
-                Symbols.chevron_left,
-                onPressed: currentPage > 0
-                    ? () => onPageChanged(currentPage - 1)
-                    : null,
+    return SizedBox(
+      width: double.infinity,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+        child: Wrap(
+          alignment: WrapAlignment.spaceBetween,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          spacing: 12,
+          runSpacing: 8,
+          children: [
+            Text(
+              'Hiển thị $start-$end trong số $totalElements mục',
+              style: const TextStyle(
+                color: AppTheme.textSecondary,
+                fontSize: 13,
               ),
-              const SizedBox(width: 8),
-              ..._buildPageNumbers(),
-              const SizedBox(width: 8),
-              _buildPageButton(
-                Symbols.chevron_right,
-                onPressed: currentPage < totalPages - 1
-                    ? () => onPageChanged(currentPage + 1)
-                    : null,
-              ),
-            ],
-          ),
-        ],
+            ),
+            Wrap(
+              crossAxisAlignment: WrapCrossAlignment.center,
+              runSpacing: 4,
+              children: [
+                _buildPageButton(
+                  Symbols.chevron_left,
+                  tooltip: 'Trang trước',
+                  onPressed: changePage != null && currentPage > 0
+                      ? () => changePage(currentPage - 1)
+                      : null,
+                ),
+                const SizedBox(width: 8),
+                ..._buildPageNumbers(),
+                const SizedBox(width: 8),
+                _buildPageButton(
+                  Symbols.chevron_right,
+                  tooltip: 'Trang sau',
+                  onPressed: changePage != null && currentPage < totalPages - 1
+                      ? () => changePage(currentPage + 1)
+                      : null,
+                ),
+              ],
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -72,10 +87,12 @@ class PaginationFooter extends StatelessWidget {
       items.add(const SizedBox(width: 4));
 
       if (currentPage > 2) {
-        items.add(const Padding(
-          padding: EdgeInsets.symmetric(horizontal: 4.0),
-          child: Text('', style: TextStyle(color: AppTheme.textSecondary)),
-        ));
+        items.add(
+          const Padding(
+            padding: EdgeInsets.symmetric(horizontal: 4.0),
+            child: Text('', style: TextStyle(color: AppTheme.textSecondary)),
+          ),
+        );
         items.add(const SizedBox(width: 4));
       }
 
@@ -88,10 +105,12 @@ class PaginationFooter extends StatelessWidget {
       }
 
       if (currentPage < totalPages - 3) {
-        items.add(const Padding(
-          padding: EdgeInsets.symmetric(horizontal: 4.0),
-          child: Text('', style: TextStyle(color: AppTheme.textSecondary)),
-        ));
+        items.add(
+          const Padding(
+            padding: EdgeInsets.symmetric(horizontal: 4.0),
+            child: Text('', style: TextStyle(color: AppTheme.textSecondary)),
+          ),
+        );
         items.add(const SizedBox(width: 4));
       }
 
@@ -103,8 +122,11 @@ class PaginationFooter extends StatelessWidget {
 
   Widget _buildPageNumber(int pageIndex) {
     final isActive = pageIndex == currentPage;
+    final changePage = onPageChanged;
     return InkWell(
-      onTap: isActive ? null : () => onPageChanged(pageIndex),
+      onTap: isActive || changePage == null
+          ? null
+          : () => changePage(pageIndex),
       borderRadius: BorderRadius.circular(8),
       child: Container(
         width: 32,
@@ -126,23 +148,30 @@ class PaginationFooter extends StatelessWidget {
     );
   }
 
-  Widget _buildPageButton(IconData icon, {VoidCallback? onPressed}) {
-    return InkWell(
-      onTap: onPressed,
-      borderRadius: BorderRadius.circular(8),
-      child: Container(
-        width: 32,
-        height: 32,
-        decoration: BoxDecoration(
-          border: Border.all(
-            color: onPressed != null ? AppTheme.border : AppTheme.borderLight,
+  Widget _buildPageButton(
+    IconData icon, {
+    required String tooltip,
+    VoidCallback? onPressed,
+  }) {
+    return Tooltip(
+      message: tooltip,
+      child: InkWell(
+        onTap: onPressed,
+        borderRadius: BorderRadius.circular(8),
+        child: Container(
+          width: 32,
+          height: 32,
+          decoration: BoxDecoration(
+            border: Border.all(
+              color: onPressed != null ? AppTheme.border : AppTheme.borderLight,
+            ),
+            borderRadius: BorderRadius.circular(8),
           ),
-          borderRadius: BorderRadius.circular(8),
-        ),
-        child: Icon(
-          icon,
-          size: 18,
-          color: onPressed != null ? AppTheme.text : AppTheme.border,
+          child: Icon(
+            icon,
+            size: 18,
+            color: onPressed != null ? AppTheme.text : AppTheme.border,
+          ),
         ),
       ),
     );

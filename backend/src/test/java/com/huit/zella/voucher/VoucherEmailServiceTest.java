@@ -1,5 +1,8 @@
 package com.huit.zella.voucher;
 
+import lombok.AccessLevel;
+import lombok.experimental.FieldDefaults;
+import lombok.experimental.NonFinal;
 import com.huit.zella.common.exception.BusinessException;
 import com.huit.zella.customer.Customer;
 import com.huit.zella.customer.CustomerRepository;
@@ -13,25 +16,34 @@ import java.util.*;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
+@FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
 class VoucherEmailServiceTest {
-    private final VoucherRepository vouchers = mock(VoucherRepository.class);
-    private final CustomerRepository customers = mock(CustomerRepository.class);
-    private final VoucherEmailRecipientRepository recipients = mock(VoucherEmailRecipientRepository.class);
-    private final EmailQueue queue = mock(EmailQueue.class);
-    private final VoucherEmailBatchWriter batch = mock(VoucherEmailBatchWriter.class);
-    private final Instant now = Instant.parse("2026-10-21T03:00:00Z");
-    private final VoucherEmailService service = new VoucherEmailService(vouchers, customers, recipients,
+    VoucherRepository vouchers = mock(VoucherRepository.class);
+    CustomerRepository customers = mock(CustomerRepository.class);
+    VoucherEmailRecipientRepository recipients = mock(VoucherEmailRecipientRepository.class);
+    EmailQueue queue = mock(EmailQueue.class);
+    VoucherEmailBatchWriter batch = mock(VoucherEmailBatchWriter.class);
+    Instant now = Instant.parse("2026-10-21T03:00:00Z");
+    VoucherEmailService service = new VoucherEmailService(vouchers, customers, recipients,
             queue, batch, Clock.fixed(now, ZoneOffset.UTC), 3000);
-    private final Set<String> tiers = Set.of("GOLD", "SILVER");
-    private final Set<String> queued = new HashSet<>();
-    private Voucher voucher;
-    private List<CustomerRepository.VoucherEmailRecipient> audience;
+    Set<String> tiers = Set.of("GOLD", "SILVER");
+    Set<String> queued = new HashSet<>();
+    @NonFinal private Voucher voucher;
+    @NonFinal private List<CustomerRepository.VoucherEmailRecipient> audience;
 
-    private record Contact(Long id, String fullName, String email, String membershipTier)
+    private record Contact(
+            Long id,
+            String fullName,
+            String email,
+            String membershipTier
+    )
             implements CustomerRepository.VoucherEmailRecipient {
         public Long getId() { return id; }
+
         public String getFullName() { return fullName; }
+
         public String getEmail() { return email; }
+
         public String getMembershipTier() { return membershipTier; }
     }
 

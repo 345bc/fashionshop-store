@@ -7,6 +7,7 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 
 import java.util.Optional;
+import java.util.List;
 
 public interface UserRepository extends JpaRepository<User, Long> {
     @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
@@ -16,6 +17,7 @@ public interface UserRepository extends JpaRepository<User, Long> {
     @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
     @Query("select u from User u where u.id = :id")
     Optional<User> lockById(@org.springframework.data.repository.query.Param("id") Long id);
+
     //    @EntityGraph: Chỉ định các quan hệ (relationship) cần load ngay cùng entity,
     //    giúp tránh phải query thêm khi truy cập quan hệ đó.
     //    EntityGraph = “Lấy entity này kèm những quan hệ mình chỉ định.”
@@ -35,7 +37,7 @@ public interface UserRepository extends JpaRepository<User, Long> {
 
     @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
     @Query("select u from User u order by u.id")
-    java.util.List<User> lockAccounts();
+    List<User> lockAccounts();
 
     boolean existsByUserNameIgnoreCaseAndIdNot(String username, Long id);
 

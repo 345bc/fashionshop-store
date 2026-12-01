@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import { apiRequest, ApiClientError } from "@/api/apiClient";
 import ProductCard from "./ProductCard";
@@ -56,6 +56,7 @@ export default function ProductCatalog({
 
   // 4. Trạng thái bộ lọc & sắp xếp
   const [filterOpen, setFilterOpen] = useState(false);
+  const closeFilter = useCallback(() => setFilterOpen(false), []);
   const [sortOpen, setSortOpen] = useState(false);
   const [sort, setSort] = useState("featured");
   const [filters, setFilters] = useState<FilterState>({
@@ -277,6 +278,10 @@ export default function ProductCatalog({
           <button
             className="flex h-9 items-center justify-center gap-2 rounded-full border border-black/20 bg-white px-5 text-[13px] font-semibold tracking-wide text-black transition-all hover:border-black hover:bg-black/5 active:scale-[0.98]"
             onClick={() => setFilterOpen(true)}
+            type="button"
+            aria-haspopup="dialog"
+            aria-controls="catalog-filter"
+            aria-expanded={filterOpen}
             aria-label={`Mở bộ lọc, ${selectedFilterCount} lựa chọn đang được chọn`}
           >
             <span className="material-symbols-outlined" style={{ fontSize: 16, strokeWidth: 2 }}>tune</span>
@@ -448,7 +453,7 @@ export default function ProductCatalog({
 
       <FilterSidebar
         isOpen={filterOpen}
-        onClose={() => setFilterOpen(false)}
+        onClose={closeFilter}
         showCategoryTypes={categoryId != null}
         categoryOptions={categoryOptions}
         categoryParentName={categoryParentName}

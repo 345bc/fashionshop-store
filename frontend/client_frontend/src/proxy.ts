@@ -82,11 +82,14 @@ export async function proxy(request: NextRequest) {
         response.cookies.delete("REFRESH_TOKEN");
         return response;
       }
-      if (!auth.ok || !(await auth.json()).data?.id)
+      const user = auth.ok ? (await auth.json()).data : null;
+      if (!user?.id)
         return new NextResponse(
           "Không xác minh được phiên đăng nhập. Vui lòng thử lại.",
           { status: 503 },
         );
+      if (!user.permissions?.includes("STOREFRONT_LOGIN"))
+        return NextResponse.redirect(login);
     } catch {
       return new NextResponse(
         "Không kết nối được máy chủ để xác minh phiên đăng nhập.",

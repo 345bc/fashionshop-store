@@ -87,10 +87,20 @@ class FeedbackProvider extends ChangeNotifier {
 
   FeedbackView view = FeedbackView.inbox;
   int? selectedProductId;
-  final _inbox = FeedbackFilters(ReviewFilter.unanswered);
+  var _inbox = FeedbackFilters(ReviewFilter.unanswered);
   final _productReviews = <int, FeedbackFilters>{};
-  final catalogFilters = FeedbackFilters(ReviewFilter.all);
+  FeedbackFilters _catalogFilters = FeedbackFilters(ReviewFilter.all);
+  FeedbackFilters get catalogFilters => _catalogFilters;
   final Map<int, String> drafts = {};
+
+  void resetFilters() {
+    view = FeedbackView.inbox;
+    selectedProductId = null;
+    _inbox = FeedbackFilters(ReviewFilter.unanswered);
+    _catalogFilters = FeedbackFilters(ReviewFilter.all);
+    _productReviews.clear();
+  }
+
   FeedbackFilters get filters =>
       view == FeedbackView.products && selectedProductId != null
       ? _productReviews.putIfAbsent(

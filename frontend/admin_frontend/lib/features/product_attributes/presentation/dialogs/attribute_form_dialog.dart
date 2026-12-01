@@ -4,6 +4,8 @@ import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import 'package:file_picker/file_picker.dart';
 
+import '../../../../widgets/common/form_draft_guard.dart';
+
 import '../../../../core/network/api_endpoints.dart';
 import '../../../../theme/app_theme.dart';
 import '../../../../widgets/dialogs/zella_form_dialog.dart';
@@ -21,7 +23,8 @@ class AttributeFormDialog extends StatefulWidget {
   State<AttributeFormDialog> createState() => _AttributeFormDialogState();
 }
 
-class _AttributeFormDialogState extends State<AttributeFormDialog> {
+class _AttributeFormDialogState extends State<AttributeFormDialog>
+    with FormDraftGuard<AttributeFormDialog> {
   final _formKey = GlobalKey<FormState>();
   late final TextEditingController _name;
   late final TextEditingController _code;
@@ -34,6 +37,25 @@ class _AttributeFormDialogState extends State<AttributeFormDialog> {
   int? _createdGuideId;
   bool _isActive = true;
   bool _saving = false;
+
+  @override
+  List<Object?> get draftValues => [
+    _name.text,
+    _code.text,
+    _hex.text,
+    _order.text,
+    _description.text,
+    _currentImageUrl,
+    _selectedImage,
+    _removeImage,
+    _isActive,
+  ];
+
+  @override
+  bool get draftBusy => _saving;
+
+  @override
+  void leaveDraft() => Navigator.of(context).pop();
 
   @override
   void initState() {
@@ -50,6 +72,7 @@ class _AttributeFormDialogState extends State<AttributeFormDialog> {
     );
     _currentImageUrl = item?['guideImageUrl'] as String?;
     _isActive = item?['isActive'] != false;
+    captureDraft();
   }
 
   @override
@@ -194,139 +217,142 @@ class _AttributeFormDialogState extends State<AttributeFormDialog> {
 
   @override
   Widget build(BuildContext context) {
-    return ZellaFormDialog(
-      title: widget.item == null
-          ? 'Thêm ${widget.kind.singular}'
-          : 'Chỉnh sửa ${widget.kind.singular}',
-      width: widget.kind == AttributeKind.color ? 720 : 560,
-      subtitle: widget.kind == AttributeKind.color
-          ? 'Thông tin tên, mã và màu hiển thị.'
-          : null,
-      confirmText: widget.item == null ? 'Thêm mới' : 'Lưu thay đổi',
-      isLoading: _saving,
-      onCancel: () => Navigator.of(context).pop(),
-      onConfirm: _save,
-      content: widget.kind == AttributeKind.color
-          ? _buildColorForm(context)
-          : Form(
-              key: _formKey,
-              child: SingleChildScrollView(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    if (widget.kind == AttributeKind.size)
-                      TextFormField(
-                        controller: _name,
-                        textCapitalization: TextCapitalization.characters,
-                        inputFormatters: [
-                          LengthLimitingTextInputFormatter(100),
-                        ],
-                        decoration: const InputDecoration(
-                          labelText: 'Size *',
-                          hintText: 'Ví dụ: S, XL, 39 hoặc 39-40',
-                        ),
-                        validator: (value) => _required(value, 100),
-                      )
-                    else
-                      TextFormField(
-                        controller: _name,
-                        decoration: InputDecoration(
-                          labelText: 'Tên ${widget.kind.singular} *',
-                        ),
-                        validator: (value) => _required(
-                          value,
-                          widget.kind == AttributeKind.color ? 50 : 100,
-                        ),
-                      ),
-                    const SizedBox(height: 18),
-                    if (widget.kind == AttributeKind.size)
-                      TextFormField(
-                        controller: _order,
-                        keyboardType: TextInputType.number,
-                        decoration: const InputDecoration(
-                          labelText: 'Thứ tự hiển thị *',
-                        ),
-                        validator: (value) {
-                          final number = int.tryParse(value?.trim() ?? '');
-                          return number == null || number < 0
-                              ? 'Nhập số nguyên từ 0 trở lên'
-                              : null;
-                        },
-                      ),
-                    if (widget.kind == AttributeKind.sizeGuide) ...[
-                      TextFormField(
-                        controller: _description,
-                        maxLines: 3,
-                        decoration: const InputDecoration(labelText: 'Mô tả'),
-                        validator: (value) => (value?.length ?? 0) > 500
-                            ? 'Tối đa 500 ký tự'
-                            : null,
-                      ),
-                      const SizedBox(height: 18),
-                      const Text(
-                        'Ảnh hướng dẫn',
-                        style: TextStyle(fontWeight: FontWeight.w600),
-                      ),
-                      const SizedBox(height: 10),
-                      if (_selectedImage != null)
-                        Image.memory(
-                          _selectedImage!.bytes!,
-                          height: 180,
-                          fit: BoxFit.contain,
+    return guardRoute(
+      ZellaFormDialog(
+        title: widget.item == null
+            ? 'Thêm ${widget.kind.singular}'
+            : 'Chỉnh sửa ${widget.kind.singular}',
+        width: widget.kind == AttributeKind.color ? 720 : 560,
+        subtitle: widget.kind == AttributeKind.color
+            ? 'Thông tin tên, mã và màu hiển thị.'
+            : null,
+        confirmText: widget.item == null ? 'Thêm mới' : 'Lưu thay đổi',
+        isLoading: _saving,
+        onCancel: requestClose,
+        onConfirm: _save,
+        content: widget.kind == AttributeKind.color
+            ? _buildColorForm(context)
+            : Form(
+                key: _formKey,
+                child: SingleChildScrollView(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      if (widget.kind == AttributeKind.size)
+                        TextFormField(
+                          controller: _name,
+                          textCapitalization: TextCapitalization.characters,
+                          inputFormatters: [
+                            LengthLimitingTextInputFormatter(100),
+                          ],
+                          decoration: const InputDecoration(
+                            labelText: 'Size *',
+                            hintText: 'Ví dụ: S, XL, 39 hoặc 39-40',
+                          ),
+                          validator: (value) => _required(value, 100),
                         )
-                      else if (_currentImageUrl != null && !_removeImage)
-                        Image.network(
-                          _imageUrl(_currentImageUrl!),
-                          height: 180,
-                          fit: BoxFit.contain,
-                          errorBuilder: (_, _, _) => const SizedBox(
-                            height: 120,
-                            child: Icon(Symbols.broken_image),
+                      else
+                        TextFormField(
+                          controller: _name,
+                          decoration: InputDecoration(
+                            labelText: 'Tên ${widget.kind.singular} *',
+                          ),
+                          validator: (value) => _required(
+                            value,
+                            widget.kind == AttributeKind.color ? 50 : 100,
                           ),
                         ),
-                      if (_selectedImage == null &&
-                          (_currentImageUrl == null || _removeImage))
-                        const Text('Chưa có ảnh hướng dẫn.'),
-                      const SizedBox(height: 10),
-                      Wrap(
-                        spacing: 10,
-                        children: [
-                          OutlinedButton.icon(
-                            onPressed: _saving ? null : _pickImage,
-                            icon: const Icon(Symbols.upload_file),
-                            label: Text(
-                              _currentImageUrl == null
-                                  ? 'Chọn ảnh từ máy'
-                                  : 'Thay ảnh',
+                      const SizedBox(height: 18),
+                      if (widget.kind == AttributeKind.size)
+                        TextFormField(
+                          controller: _order,
+                          keyboardType: TextInputType.number,
+                          decoration: const InputDecoration(
+                            labelText: 'Thứ tự hiển thị *',
+                          ),
+                          validator: (value) {
+                            final number = int.tryParse(value?.trim() ?? '');
+                            return number == null || number < 0
+                                ? 'Nhập số nguyên từ 0 trở lên'
+                                : null;
+                          },
+                        ),
+                      if (widget.kind == AttributeKind.sizeGuide) ...[
+                        TextFormField(
+                          controller: _description,
+                          maxLines: 3,
+                          decoration: const InputDecoration(labelText: 'Mô tả'),
+                          validator: (value) => (value?.length ?? 0) > 500
+                              ? 'Tối đa 500 ký tự'
+                              : null,
+                        ),
+                        const SizedBox(height: 18),
+                        const Text(
+                          'Ảnh hướng dẫn',
+                          style: TextStyle(fontWeight: FontWeight.w600),
+                        ),
+                        const SizedBox(height: 10),
+                        if (_selectedImage != null)
+                          Image.memory(
+                            _selectedImage!.bytes!,
+                            height: 180,
+                            fit: BoxFit.contain,
+                          )
+                        else if (_currentImageUrl != null && !_removeImage)
+                          Image.network(
+                            _imageUrl(_currentImageUrl!),
+                            height: 180,
+                            fit: BoxFit.contain,
+                            errorBuilder: (_, _, _) => const SizedBox(
+                              height: 120,
+                              child: Icon(Symbols.broken_image),
                             ),
                           ),
-                          if (_selectedImage != null ||
-                              (_currentImageUrl != null && !_removeImage))
-                            TextButton.icon(
-                              onPressed: _saving
-                                  ? null
-                                  : () => setState(() {
-                                      _selectedImage = null;
-                                      _removeImage = _currentImageUrl != null;
-                                    }),
-                              icon: const Icon(Symbols.delete),
-                              label: const Text('Xóa ảnh'),
+                        if (_selectedImage == null &&
+                            (_currentImageUrl == null || _removeImage))
+                          const Text('Chưa có ảnh hướng dẫn.'),
+                        const SizedBox(height: 10),
+                        Wrap(
+                          spacing: 10,
+                          children: [
+                            OutlinedButton.icon(
+                              onPressed: _saving ? null : _pickImage,
+                              icon: const Icon(Symbols.upload_file),
+                              label: Text(
+                                _currentImageUrl == null
+                                    ? 'Chọn ảnh từ máy'
+                                    : 'Thay ảnh',
+                              ),
                             ),
-                        ],
-                      ),
-                      const SizedBox(height: 12),
-                      SwitchListTile(
-                        contentPadding: EdgeInsets.zero,
-                        title: const Text('Hoạt động'),
-                        value: _isActive,
-                        activeThumbColor: AppTheme.primary,
-                        onChanged: (value) => setState(() => _isActive = value),
-                      ),
+                            if (_selectedImage != null ||
+                                (_currentImageUrl != null && !_removeImage))
+                              TextButton.icon(
+                                onPressed: _saving
+                                    ? null
+                                    : () => setState(() {
+                                        _selectedImage = null;
+                                        _removeImage = _currentImageUrl != null;
+                                      }),
+                                icon: const Icon(Symbols.delete),
+                                label: const Text('Xóa ảnh'),
+                              ),
+                          ],
+                        ),
+                        const SizedBox(height: 12),
+                        SwitchListTile(
+                          contentPadding: EdgeInsets.zero,
+                          title: const Text('Hoạt động'),
+                          value: _isActive,
+                          activeThumbColor: AppTheme.primary,
+                          onChanged: (value) =>
+                              setState(() => _isActive = value),
+                        ),
+                      ],
                     ],
-                  ],
+                  ),
                 ),
               ),
-            ),
+      ),
     );
   }
 

@@ -1,5 +1,7 @@
 package com.huit.zella.product;
 
+import lombok.AccessLevel;
+import lombok.experimental.FieldDefaults;
 import com.huit.zella.category.CategoryRepository;
 import com.huit.zella.color.Color;
 import com.huit.zella.productimage.ProductImage;
@@ -20,12 +22,13 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
+@FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
 class ProductCardServiceTest {
-    private final ProductRepository products = mock(ProductRepository.class);
-    private final ProductImageRepository images = mock(ProductImageRepository.class);
-    private final ProductVariantRepository variants = mock(ProductVariantRepository.class);
-    private final VariantImageRepository variantImages = mock(VariantImageRepository.class);
-    private final ProductService service = new ProductService(new com.huit.zella.promotion.PromotionPricingService(org.mockito.Mockito.mock(com.huit.zella.promotion.PromotionRepository.class), java.time.Clock.systemUTC()), products, mock(CategoryRepository.class),
+    ProductRepository products = mock(ProductRepository.class);
+    ProductImageRepository images = mock(ProductImageRepository.class);
+    ProductVariantRepository variants = mock(ProductVariantRepository.class);
+    VariantImageRepository variantImages = mock(VariantImageRepository.class);
+    ProductService service = new ProductService(new com.huit.zella.promotion.PromotionPricingService(org.mockito.Mockito.mock(com.huit.zella.promotion.PromotionRepository.class), java.time.Clock.systemUTC()), products, mock(CategoryRepository.class),
             mock(SupplierRepository.class), mock(SizeGuideRepository.class), images, variants, variantImages,
             mock(com.huit.zella.review.ProductReviewRepository.class));
 

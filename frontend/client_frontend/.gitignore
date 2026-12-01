@@ -43,4 +43,6 @@ next-env.d.ts
 /milestones
 
 /docs
-/tests/
+/tests/*
+!/tests/customer-business.test.cjs
+!/tests/storefront.browser.cjs

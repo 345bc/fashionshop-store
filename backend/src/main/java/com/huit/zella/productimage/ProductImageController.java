@@ -21,23 +21,25 @@ public class ProductImageController {
     ProductImageService imageService;
     ProductImageUploadService uploadService;
 
+    @PreAuthorize("hasAuthority('PRODUCT_IMAGE_VIEW')")
     @GetMapping
     public ApiResponse<List<ProductImageResponse>> list(@RequestParam Long productId) {
         return ApiResponse.success(imageService.list(productId));
     }
 
+    @PreAuthorize("hasAuthority('PRODUCT_IMAGE_DETAIL')")
     @GetMapping("/{id}")
     public ApiResponse<ProductImageResponse> get(@PathVariable Long id) {
         return ApiResponse.success(imageService.get(id));
     }
 
-    @PreAuthorize("hasAnyRole('ADMIN','MARKETING')")
+    @PreAuthorize("hasAuthority('PRODUCT_IMAGE_CREATE')")
     @PostMapping
-    public ResponseEntity<ApiResponse<ProductImageResponse>> create(@Valid @RequestBody CreateProductImageRequest request) {
+    public ResponseEntity<ApiResponse<ProductImageResponse>> create(@Valid @RequestBody ProductImageRequest request) {
         return ResponseEntity.status(HttpStatus.CREATED).body(ApiResponse.success(imageService.create(request)));
     }
 
-    @PreAuthorize("hasAnyRole('ADMIN','MARKETING')")
+    @PreAuthorize("hasAuthority('PRODUCT_IMAGE_UPLOAD')")
     @PostMapping(value = "/upload", consumes = "multipart/form-data")
     public ResponseEntity<ApiResponse<ProductImageResponse>> upload(
             @RequestParam("productId") Long productId,
@@ -49,13 +51,13 @@ public class ProductImageController {
                 .body(ApiResponse.success(uploadService.upload(productId, file, isPrimary, displayOrder)));
     }
 
-    @PreAuthorize("hasAnyRole('ADMIN','MARKETING')")
+    @PreAuthorize("hasAuthority('PRODUCT_IMAGE_EDIT')")
     @PutMapping("/{id}")
-    public ApiResponse<ProductImageResponse> update(@PathVariable Long id, @Valid @RequestBody CreateProductImageRequest request) {
+    public ApiResponse<ProductImageResponse> update(@PathVariable Long id, @Valid @RequestBody ProductImageRequest request) {
         return ApiResponse.success(imageService.update(id, request));
     }
 
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("hasAuthority('PRODUCT_IMAGE_DELETE')")
     @DeleteMapping("/{id}")
     public ApiResponse<Void> delete(@PathVariable Long id) {
         imageService.delete(id);

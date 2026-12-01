@@ -5,31 +5,76 @@ import java.time.Instant;
 import java.util.List;
 
 public record GoodsReceiptResponse(
-        Long id, String code, Long supplierId, String supplierName,
-        String status, String paymentStatus, BigDecimal totalAmount, BigDecimal paidAmount,
+        Long id,
+        String code,
+        Long supplierId,
+        String supplierName,
+        String status,
+        String paymentStatus,
+        BigDecimal totalAmount,
+        BigDecimal paidAmount,
         BigDecimal remainingAmount,
-        String note, Instant createdAt, Instant postedAt, Instant cancelledAt,
-        String createdBy, String postedBy,
-        List<Item> items, List<Payment> payments, BigDecimal returnedAmount,
+        String note,
+        Instant createdAt,
+        Instant postedAt,
+        Instant cancelledAt,
+        String createdBy,
+        String postedBy,
+        List<Item> items,
+        List<Payment> payments,
+        BigDecimal returnedAmount,
         BigDecimal supplierRefundedAmount,
-        BigDecimal supplierRefundDue, List<Returned> returns, List<Refund> refunds) {
+        BigDecimal supplierRefundDue,
+        List<Returned> returns,
+        List<Refund> refunds
+) {
     public record Item(
-            Long variantId, String sku, String productName, String sizeName, String colorName,
-            Integer quantity, BigDecimal unitCost, BigDecimal subtotal, int returnedQuantity) {
+            Long variantId,
+            String sku,
+            String productName,
+            String sizeName,
+            String colorName,
+            Integer quantity,
+            BigDecimal unitCost,
+            BigDecimal subtotal,
+            int returnedQuantity
+    ) {
     }
 
-    public record Payment(Long id, BigDecimal amount, String paymentMethod, String note, Instant paidAt,
-                          String createdBy) {
+    public record Payment(
+            Long id,
+            BigDecimal amount,
+            String paymentMethod,
+            String note,
+            Instant paidAt,
+            String createdBy
+    ) {
     }
 
-    public record Returned(String code, String reason, BigDecimal amount, String createdBy, Instant createdAt,
-                           List<ReturnedItem> items) {
+    public record Returned(
+            String code,
+            String reason,
+            BigDecimal amount,
+            String createdBy,
+            Instant createdAt,
+            List<ReturnedItem> items
+    ) {
     }
 
-    public record ReturnedItem(Long variantId, int quantity, BigDecimal unitCost) {
+    public record ReturnedItem(
+            Long variantId,
+            int quantity,
+            BigDecimal unitCost
+    ) {
     }
 
-    public record Refund(BigDecimal amount, String paymentMethod, String note, String createdBy, Instant createdAt) {
+    public record Refund(
+            BigDecimal amount,
+            String paymentMethod,
+            String note,
+            String createdBy,
+            Instant createdAt
+    ) {
     }
 
     public static GoodsReceiptResponse from(GoodsReceipt r) {

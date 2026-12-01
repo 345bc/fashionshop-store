@@ -32,6 +32,7 @@ class PostImageApiTest {
 
     @Configuration @EnableMethodSecurity static class Security {
         @Bean ProductImageFileStorage storage() { return mock(ProductImageFileStorage.class); }
+
         @Bean PostImageController controller(ProductImageFileStorage storage) { return new PostImageController(storage); }
     }
 
@@ -52,8 +53,9 @@ class PostImageApiTest {
             }
         } finally { SecurityContextHolder.clearContext(); }
     }
+
     private void authenticate(String role) {
         SecurityContextHolder.getContext().setAuthentication(UsernamePasswordAuthenticationToken.authenticated(
-                "tester", "", List.of(new SimpleGrantedAuthority("ROLE_" + role))));
+                "tester", "", ("MARKETING".equals(role) || "ADMIN".equals(role) ? List.of(new SimpleGrantedAuthority("POST_IMAGE_CREATE")) : List.of())));
     }
 }

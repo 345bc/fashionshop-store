@@ -1,5 +1,7 @@
 package com.huit.zella.color;
 
+import lombok.AccessLevel;
+import lombok.experimental.FieldDefaults;
 import com.huit.zella.common.exception.BusinessException;
 import com.huit.zella.productvariant.ProductVariantRepository;
 import org.junit.jupiter.api.Test;
@@ -10,17 +12,18 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.Mockito.*;
 
+@FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
 class ColorServiceTest {
-    private final ColorRepository colors = mock(ColorRepository.class);
-    private final ProductVariantRepository variants = mock(ProductVariantRepository.class);
-    private final ColorService service = new ColorService(colors, variants);
+    ColorRepository colors = mock(ColorRepository.class);
+    ProductVariantRepository variants = mock(ProductVariantRepository.class);
+    ColorService service = new ColorService(colors, variants);
 
     @Test
     void rejectsDuplicateCodeIgnoringCase() {
         when(colors.existsByCodeIgnoreCase("BLACK")).thenReturn(true);
 
         BusinessException error = assertThrows(BusinessException.class,
-                () -> service.create(new CreateColorRequest("Black", "#000000", "black")));
+                () -> service.create(new ColorRequest("Black", "#000000", "black")));
 
         assertEquals("COLOR_CODE_ALREADY_EXISTS", error.getCode());
         verify(colors, never()).save(any());

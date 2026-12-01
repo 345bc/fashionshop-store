@@ -40,6 +40,14 @@ class CustomersProvider extends ChangeNotifier {
     loadItems();
   }
 
+  void resetFilters() {
+    _query = '';
+    _filter = 'all';
+    _page = 0;
+    _requestId++;
+    _loading = false;
+  }
+
   Future<void> loadItems() async {
     _loading = true;
     _error = null;

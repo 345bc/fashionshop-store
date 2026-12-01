@@ -1,5 +1,7 @@
 package com.huit.zella.mail;
 
+import lombok.AccessLevel;
+import lombok.experimental.FieldDefaults;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
@@ -8,11 +10,12 @@ import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 import java.time.Instant;
 
+@FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
 @Component @RequiredArgsConstructor @Slf4j
 @ConditionalOnProperty(name = "app.mail.enabled", havingValue = "true")
 public class EmailScheduler {
-    private final EmailOutboxRepository repository;
-    private final EmailDelivery delivery;
+    EmailOutboxRepository repository;
+    EmailDelivery delivery;
 
     @Scheduled(fixedDelayString = "${app.mail.interval-ms:5000}")
     public void sendPending() {

@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:material_symbols_icons/symbols.dart';
 
+import '../../../../widgets/common/form_draft_guard.dart';
+
 import '../../../../core/network/api_client.dart';
 import '../../../../theme/app_theme.dart';
 import '../../../../widgets/dialogs/zella_form_dialog.dart';
@@ -13,11 +15,23 @@ class StaffEditDialog extends StatefulWidget {
   State<StaffEditDialog> createState() => _StaffEditDialogState();
 }
 
-class _StaffEditDialogState extends State<StaffEditDialog> {
+class _StaffEditDialogState extends State<StaffEditDialog>
+    with FormDraftGuard<StaffEditDialog> {
   final _form = GlobalKey<FormState>();
   final Map<String, TextEditingController> _fields = {};
   bool _busy = false;
   String? _error;
+  @override
+  List<Object?> get draftValues => [
+    for (final field in _fields.values) field.text,
+  ];
+
+  @override
+  bool get draftBusy => _busy;
+
+  @override
+  void leaveDraft() => Navigator.of(context).pop();
+
   @override
   void initState() {
     super.initState();
@@ -39,6 +53,7 @@ class _StaffEditDialogState extends State<StaffEditDialog> {
                 : ''),
       );
     }
+    captureDraft();
   }
 
   @override
@@ -226,9 +241,8 @@ class _StaffEditDialogState extends State<StaffEditDialog> {
   @override
   Widget build(BuildContext context) {
     final editing = widget.staff != null;
-    return PopScope(
-      canPop: !_busy,
-      child: ZellaFormDialog(
+    return guardRoute(
+      ZellaFormDialog(
         title: editing ? 'Chỉnh sửa nhân sự' : 'Thêm mới nhân sự',
         subtitle: editing
             ? 'Cập nhật thông tin cơ bản. Nhấn lưu khi hoàn tất.'
@@ -236,7 +250,7 @@ class _StaffEditDialogState extends State<StaffEditDialog> {
         width: 700,
         confirmText: editing ? 'Lưu thay đổi' : 'Thêm nhân sự',
         isLoading: _busy,
-        onCancel: () => Navigator.pop(context),
+        onCancel: requestClose,
         onConfirm: _save,
         content: Form(
           key: _form,

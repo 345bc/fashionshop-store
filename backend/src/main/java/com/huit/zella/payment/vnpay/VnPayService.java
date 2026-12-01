@@ -7,21 +7,24 @@ import java.net.URI;
 import java.time.*;
 import java.time.format.DateTimeFormatter;
 import java.util.*;
+import lombok.AccessLevel;
+import lombok.experimental.FieldDefaults;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.MultiValueMap;
 
+@FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
 @Service
 @RequiredArgsConstructor
 public class VnPayService {
     private static final ZoneId VN_ZONE = ZoneId.of("Asia/Ho_Chi_Minh");
     private static final DateTimeFormatter DATE = DateTimeFormatter.ofPattern("yyyyMMddHHmmss");
-    private final VnPayProperties properties;
-    private final OrderService orderService;
-    private final OrderRepository orderRepository;
-    private final Clock orderClock;
+    VnPayProperties properties;
+    OrderService orderService;
+    OrderRepository orderRepository;
+    Clock orderClock;
 
     public void ensureConfigured() {
         if (!properties.isEnabled() || !properties.getTmnCode().matches("[A-Za-z0-9]{8}")
@@ -131,5 +134,7 @@ public class VnPayService {
                     && Set.of("localhost", "127.0.0.1").contains(uri.getHost())));
         } catch (IllegalArgumentException | NullPointerException ex) { return false; }
     }
-    public record PaymentResponse(String checkoutUrl) {}
+    public record PaymentResponse(
+            String checkoutUrl
+    ) {}
 }

@@ -21,10 +21,12 @@ class CampaignBannerTest {
         return new CampaignRequest("Ưu đãi","Mô tả",now.minusSeconds(60),now.plusSeconds(3600),true,
                 null,null,null,null,null,null,new BigDecimal("5"),"SELECTED",List.of(7L),false,null,image,display);
     }
+
     com.huit.zella.product.Product product() {
         var p=new com.huit.zella.product.Product();p.setId(7L);
         var c=new com.huit.zella.category.Category();c.setIsActive(true);p.setCategory(c);return p;
     }
+
     @Test void imageAndDisplayRoundTripAndRemainUnchangedForOlderClients() {
         when(products.findAllById(any())).thenReturn(List.of(product()));
         when(promotions.saveAndFlush(any())).thenAnswer(i->i.getArgument(0));
@@ -35,6 +37,7 @@ class CampaignBannerTest {
         var updated=service.save("promotion",1L,request(null,null));
         assertTrue(updated.isDisplay());assertEquals(response.imageUrl(),updated.imageUrl());
     }
+
     @Test void displayingWithoutCoverIsRejectedAndHiddenCampaignCanStillBeActive() {
         assertThrows(BusinessException.class,()->service.save("promotion",null,request(null,true)));
         when(products.findAllById(any())).thenReturn(List.of(product()));

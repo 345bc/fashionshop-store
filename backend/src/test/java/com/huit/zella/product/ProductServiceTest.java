@@ -1,5 +1,7 @@
 package com.huit.zella.product;
 
+import lombok.AccessLevel;
+import lombok.experimental.FieldDefaults;
 import com.huit.zella.category.Category;
 import com.huit.zella.category.CategoryRepository;
 import com.huit.zella.common.exception.BusinessException;
@@ -22,12 +24,13 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.*;
 
+@FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
 class ProductServiceTest {
-    private final ProductRepository products = mock(ProductRepository.class);
-    private final CategoryRepository categories = mock(CategoryRepository.class);
-    private final SupplierRepository suppliers = mock(SupplierRepository.class);
-    private final SizeGuideRepository guides = mock(SizeGuideRepository.class);
-    private final ProductService service = new ProductService(new com.huit.zella.promotion.PromotionPricingService(org.mockito.Mockito.mock(com.huit.zella.promotion.PromotionRepository.class), java.time.Clock.systemUTC()), products, categories, suppliers, guides,
+    ProductRepository products = mock(ProductRepository.class);
+    CategoryRepository categories = mock(CategoryRepository.class);
+    SupplierRepository suppliers = mock(SupplierRepository.class);
+    SizeGuideRepository guides = mock(SizeGuideRepository.class);
+    ProductService service = new ProductService(new com.huit.zella.promotion.PromotionPricingService(org.mockito.Mockito.mock(com.huit.zella.promotion.PromotionRepository.class), java.time.Clock.systemUTC()), products, categories, suppliers, guides,
             mock(ProductImageRepository.class), mock(ProductVariantRepository.class), mock(VariantImageRepository.class), mock(com.huit.zella.review.ProductReviewRepository.class));
 
     @Test
@@ -37,7 +40,7 @@ class ProductServiceTest {
         when(guides.findByIdAndIsActiveTrue(3L)).thenReturn(Optional.of(new SizeGuide()));
         when(products.save(any(Product.class))).thenAnswer(call -> call.getArgument(0));
 
-        ProductResponse result = service.create(new CreateProductRequest(
+        ProductResponse result = service.create(new ProductRequest(
                 " Áo thun Đen ", null, null, null, BigDecimal.TEN, 1L, 2L, 3L, null));
 
         assertEquals("ao-thun-den", result.slug());
@@ -73,7 +76,7 @@ class ProductServiceTest {
         when(products.findProductIdsWithOrders(List.of(7L))).thenReturn(List.of(7L));
 
         assertEquals("PRODUCT_HAS_ORDERS", assertThrows(BusinessException.class,
-                () -> service.update(7L, new CreateProductRequest(
+                () -> service.update(7L, new ProductRequest(
                         "Áo mới", null, null, null, BigDecimal.TEN, 1L, 2L, 3L, true))).getCode());
         assertEquals("PRODUCT_HAS_ORDERS", assertThrows(BusinessException.class,
                 () -> service.updateContent(7L, new ProductContentRequest("Áo mới", "", "", ""))).getCode());

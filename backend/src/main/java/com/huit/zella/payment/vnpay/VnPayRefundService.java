@@ -4,6 +4,8 @@ import com.huit.zella.auth.UserRepository;
 import com.huit.zella.common.exception.BusinessException;
 import com.huit.zella.order.*;
 import com.huit.zella.orderreturn.*;
+import lombok.AccessLevel;
+import lombok.experimental.FieldDefaults;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
@@ -21,27 +23,40 @@ import java.time.format.*;
 import java.util.*;
 import java.util.function.Supplier;
 
+@FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
 @Slf4j
 @Service @RequiredArgsConstructor
 public class VnPayRefundService {
-    private final PaymentRefundRepository refunds;
-    private final OrderService orders;
-    private final ReturnRepository returns;
-    private final ReturnService returnService;
-    private final UserRepository users;
-    private final VnPayGateway gateway;
-    private final VnPayProperties properties;
-    private final Clock orderClock;
-    private final PlatformTransactionManager transactionManager;
+    PaymentRefundRepository refunds;
+    OrderService orders;
+    ReturnRepository returns;
+    ReturnService returnService;
+    UserRepository users;
+    VnPayGateway gateway;
+    VnPayProperties properties;
+    Clock orderClock;
+    PlatformTransactionManager transactionManager;
 
-    public record RefundView(Long id, Long orderId, Long returnId, String requestId, BigDecimal amount,
-            String state, String responseCode, String gatewayStatus, String refundTransactionNo) {
+    public record RefundView(
+            Long id,
+            Long orderId,
+            Long returnId,
+            String requestId,
+            BigDecimal amount,
+            String state,
+            String responseCode,
+            String gatewayStatus,
+            String refundTransactionNo
+    ) {
         static RefundView from(PaymentRefund r) {
             return new RefundView(r.getId(), r.getOrderId(), r.getReturnId(), r.getRequestId(), r.getAmount(),
                 r.getState(), r.getResponseCode(), r.getGatewayStatus(), r.getRefundTransactionNo());
         }
     }
-    private record Prepared(PaymentRefund refund, boolean send) {}
+    private record Prepared(
+            PaymentRefund refund,
+            boolean send
+    ) {}
 
     // Commit the durable attempt BEFORE making any network request. A timeout/crash must never allow a blind resend.
     @Transactional(propagation = Propagation.NOT_SUPPORTED)
@@ -239,6 +254,7 @@ public class VnPayRefundService {
         tx.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
         return tx.execute(status -> work.get());
     }
+
     private static BusinessException error(String code, String message) {
         return new BusinessException(HttpStatus.CONFLICT, code, message);
     }

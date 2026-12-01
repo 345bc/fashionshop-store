@@ -29,6 +29,7 @@ class FpGrowthTest {
             assertEquals(baskets.size(),model.transactions());
         }
     }
+
     @Test void generatesOnlySingletonAntecedentsWithMultiProductConsequents() {
         var model=FpGrowth.mine(List.of(Set.of(1L,2L,3L,4L),Set.of(1L,2L,3L,4L),Set.of(9L)),1);
         var rules=FpGrowth.rules(model,0);
@@ -45,6 +46,7 @@ class FpGrowthTest {
             assertTrue(Collections.disjoint(r.antecedent(),r.consequent()));
         }
     }
+
     @Test void confidenceIsDirectionalAndInclusiveAtThreshold() {
         var model=FpGrowth.mine(List.of(Set.of(1L,2L),Set.of(1L),Set.of(3L)),1);
         var rules=FpGrowth.rules(model,0.5);
@@ -52,6 +54,7 @@ class FpGrowthTest {
         assertEquals(0.5,rules.stream().filter(r->r.antecedent().equals(List.of(1L))).findFirst().orElseThrow().confidence());
         assertEquals(1,FpGrowth.rules(model,0.51).size());
     }
+
     @Test void handlesSingletonsEmptyAndInfrequentData() {
         assertTrue(FpGrowth.mine(List.of(),1).itemsets().isEmpty());
         var model=FpGrowth.mine(List.of(Set.of(1L,2L),Set.of(1L)),2);

@@ -56,13 +56,13 @@ public class ProductVariantService {
     }
 
     @Transactional
-    public ProductVariantResponse create(CreateProductVariantRequest request) {
+    public ProductVariantResponse create(ProductVariantRequest request) {
         ProductVariant variant = new ProductVariant();
         return save(variant, request, null);
     }
 
     @Transactional
-    public ProductVariantResponse update(Long id, CreateProductVariantRequest request) {
+    public ProductVariantResponse update(Long id, ProductVariantRequest request) {
         ProductVariant variant = productVariantRepository.findByIdForInventoryUpdate(id).orElseThrow(() ->
                 new BusinessException(HttpStatus.NOT_FOUND, "PRODUCT_VARIANT_NOT_FOUND", "Product variant not found"));
         return save(variant, request, id);
@@ -85,7 +85,7 @@ public class ProductVariantService {
         return !productVariantRepository.findVariantIdsWithOrders(List.of(id)).isEmpty();
     }
 
-    private ProductVariantResponse save(ProductVariant variant, CreateProductVariantRequest request, Long excludedId) {
+    private ProductVariantResponse save(ProductVariant variant, ProductVariantRequest request, Long excludedId) {
         if (!request.stockQuantity().equals(variant.getStockQuantity())
                 || !request.reservedQuantity().equals(variant.getReservedQuantity())) {
             throw new BusinessException(HttpStatus.CONFLICT, "INVENTORY_MANAGED_SEPARATELY",
@@ -138,6 +138,7 @@ public class ProductVariantService {
                     "A variant with this product, size and color already exists");
         }
     }
+
     private ProductVariant requireVariant(Long id) {
         return productVariantRepository.findById(id).orElseThrow(() ->
                 new BusinessException(HttpStatus.NOT_FOUND, "PRODUCT_VARIANT_NOT_FOUND", "Product variant not found"));

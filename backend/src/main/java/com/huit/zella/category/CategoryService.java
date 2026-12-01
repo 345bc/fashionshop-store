@@ -41,9 +41,9 @@ public class CategoryService {
     }
 
     @Transactional(readOnly = true)
-    public Page<CategoryResponse> list(String query, Boolean active, Pageable pageable) {
+    public Page<CategoryResponse> list(String query, Boolean active, Long parentId, boolean rootOnly, Pageable pageable) {
         String q = query == null ? "" : query.trim();
-        Page<Category> page = categoryRepository.search(q, active, pageable);
+        Page<Category> page = categoryRepository.search(q, active, parentId, rootOnly, pageable);
         return page.map(CategoryResponse::from);
     }
 
@@ -59,14 +59,14 @@ public class CategoryService {
     }
 
     @Transactional
-    public CategoryResponse create(CreateCategoryRequest request) {
+    public CategoryResponse create(CategoryRequest request) {
         Category category = new Category();
         apply(category, request);
         return CategoryResponse.from(categoryRepository.save(category));
     }
 
     @Transactional
-    public CategoryResponse update(Long id, CreateCategoryRequest request) {
+    public CategoryResponse update(Long id, CategoryRequest request) {
         Category category = requireCategoryForUpdate(id);
         String oldImage = category.getImageUrl();
         apply(category, request);
@@ -118,7 +118,7 @@ public class CategoryService {
         }
     }
 
-    private void apply(Category category, CreateCategoryRequest request) {
+    private void apply(Category category, CategoryRequest request) {
         Category parent = null;
         if (request.parentId() != null) {
             parent = categoryRepository.findByIdAndIsActiveTrue(request.parentId()).orElseThrow(() ->
