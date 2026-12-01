@@ -68,7 +68,19 @@ class StaffWorkflowTest {
  @Test void staffManagementRequiresAdmin()throws Exception {
   var sales=login(target).getResponse().getCookie("ACCESS_TOKEN");
   mvc.perform(get("/api/v1/staff").cookie(sales)).andExpect(status().isForbidden());
-  mvc.perform(post("/api/v1/staff").cookie(sales).with(csrf()).contentType("application/json").content(body(target.getId(),"ACTIVE","SALES"))).andExpect(status().isForbidden());
+  mvc.perform(post("/api/v1/staff").cookie(sales).with(csrf())
+          .contentType("application/json").content("""
+                  {
+                    "fullName": "Nhân sự kiểm thử",
+                    "position": "Chuyên viên",
+                    "phone": "0901234567",
+                    "hiredDate": "2026-01-01",
+                    "username": "staff-permission-test",
+                    "email": "staff-permission-test@example.test",
+                    "password": "Password123!"
+                  }
+                  """))
+          .andExpect(status().isForbidden());
  }
 
  @Test void cannotDisableLastAdmin()throws Exception {
