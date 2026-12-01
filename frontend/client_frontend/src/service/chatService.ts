@@ -93,7 +93,10 @@ function normalizeReplies(values: unknown[]): ChatReply[] {
     const text = summary === "Mình tìm được:" && productNames.size
       ? `Mình tìm được ${productNames.size} mẫu phù hợp với yêu cầu của bạn. Bạn có thể mở thẻ để xem chi tiết hoặc gửi tên mẫu để mình kiểm tra còn hàng hay tư vấn size nhé.`
       : summary;
-    const sizeGuide = reply.sizeGuide?.chartUrl && images.has(reply.sizeGuide.chartUrl) ? undefined : reply.sizeGuide;
+    let sizeGuide = reply.sizeGuide;
+    if (sizeGuide?.chartUrl && images.has(sizeGuide.chartUrl)) {
+      sizeGuide = sizeGuide.sizes.length ? { ...sizeGuide, chartUrl: undefined } : undefined;
+    }
     return text || reply.botImage || reply.buttons?.length || reply.products?.length || sizeGuide
       ? [{ ...reply, text, sizeGuide, productReference: reply.productReference ?? guides.get(reply.botImage ?? "") }]
       : [];

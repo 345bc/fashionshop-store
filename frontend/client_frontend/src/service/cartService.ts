@@ -3,19 +3,19 @@ import type { ApiResponse } from "@/type/api";
 import type { CartLine, CartResponse, PendingCheckout, CheckoutPrice } from "@/cart/types";
 
 export async function getCart(signal?: AbortSignal): Promise<CartResponse> {
-  const response: ApiResponse<CartResponse> = await apiRequest("/cart", { signal });
+  const response: ApiResponse<CartResponse> = await apiRequest("/cart", { signal, localErrorHandling: true });
   return response.data;
 }
 export async function quoteCart(items: CartLine[], signal?: AbortSignal): Promise<CartResponse> {
-  const response: ApiResponse<CartResponse> = await apiRequest("/cart/quote", { method: "POST", body: { items }, signal });
+  const response: ApiResponse<CartResponse> = await apiRequest("/cart/quote", { method: "POST", body: { items }, signal, localErrorHandling: true });
   return response.data;
 }
 export async function mergeCart(mergeKey: string, items: CartLine[], signal?: AbortSignal): Promise<CartResponse> {
-  const response: ApiResponse<CartResponse> = await apiRequest("/cart/merge", { method: "POST", body: { mergeKey, items }, signal });
+  const response: ApiResponse<CartResponse> = await apiRequest("/cart/merge", { method: "POST", body: { mergeKey, items }, signal, localErrorHandling: true });
   return response.data;
 }
 export async function mutateCart(path: string, method: string, body?: object): Promise<CartResponse> {
-  const response: ApiResponse<CartResponse> = await apiRequest(`/cart${path}`, { method, body });
+  const response: ApiResponse<CartResponse> = await apiRequest(`/cart${path}`, { method, body, localErrorHandling: true });
   return response.data;
 }
 export async function createCheckout(body: {

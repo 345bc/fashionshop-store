@@ -17,7 +17,7 @@ export function ConnectionErrorProvider({ children }: { children: ReactNode }) {
   }, []);
 
   if (connectionFailed) {
-    return <p className="m-0 px-4 pt-1" role="alert">Không thể kết nối đến máy chủ</p>;
+    return <p className="m-0 px-4 pt-1 text-[14px] font-normal [font-family:inherit]" role="alert">Không thể kết nối đến máy chủ</p>;
   }
 
   return children;

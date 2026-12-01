@@ -21,7 +21,6 @@ export default function CartDrawer() {
   const panel = useRef<HTMLElement>(null);
   const { drawerOpen, closeCart } = cart;
   const { fetchFailed, refresh } = cart;
-  const showSkeleton = cart.loading || fetchFailed;
   async function beginCheckout() {
     if (!canCheckout || startingCheckout) return;
     setStartingCheckout(true); setCheckoutError("");
@@ -50,32 +49,40 @@ export default function CartDrawer() {
     const previousFocus = document.activeElement as HTMLElement | null;
     const overflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
-    panel.current?.focus();
+    const drawer = panel.current;
+    drawer?.querySelector<HTMLElement>(".cart-close")?.focus();
     const keydown = (event: KeyboardEvent) => {
-      if (event.defaultPrevented || document.querySelector("dialog[open]")) return;
-      if (event.key === "Escape") closeCart();
+      if (!drawer || event.defaultPrevented || document.querySelector("dialog[open]")) return;
+      if (event.key === "Escape") {
+        event.preventDefault();
+        closeCart();
+        return;
+      }
       if (event.key !== "Tab") return;
-      const nodes = panel.current?.querySelectorAll<HTMLElement>('a[href], button:not([disabled]), input:not([disabled]), select:not([disabled])');
-      if (!nodes?.length) { event.preventDefault(); return; }
+      const nodes = Array.from(drawer.querySelectorAll<HTMLElement>("a[href], button, input, select"))
+        .filter(node => node.tabIndex >= 0 && !node.matches(":disabled") && node.getClientRects().length > 0);
       const first = nodes[0], last = nodes[nodes.length - 1];
-      if (event.shiftKey && (document.activeElement === first || document.activeElement === panel.current)) { event.preventDefault(); last.focus(); }
-      else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
+      const active = document.activeElement;
+      if (!nodes.some(node => node === active) || active === (event.shiftKey ? first : last)) {
+        event.preventDefault();
+        ((event.shiftKey ? last : first) ?? drawer).focus();
+      }
     };
     document.addEventListener("keydown", keydown);
-    return () => { document.body.style.overflow = overflow; document.removeEventListener("keydown", keydown); previousFocus?.focus(); };
+    return () => { document.body.style.overflow = overflow; document.removeEventListener("keydown", keydown); previousFocus?.focus({ preventScroll: true }); };
   }, [drawerOpen, closeCart]);
   return <div className="cart-drawer-backdrop" data-open={drawerOpen} aria-hidden={!drawerOpen} inert={!drawerOpen} onClick={closeCart}>
     <aside ref={panel} tabIndex={-1} className="cart-drawer" role="dialog" aria-modal="true" aria-labelledby="cart-drawer-title" onClick={event => event.stopPropagation()}>
       <header className="cart-drawer-header"><div><h2 id="cart-drawer-title">Giỏ hàng</h2><p className="cart-muted">{cart.totalQuantity} sản phẩm</p></div><button type="button" className="cart-close" onClick={closeCart} aria-label="Đóng giỏ hàng"><GoogleSymbol name="close" size={20} /></button></header>
-      <div className="cart-drawer-body"><CartItems selectable />
-        {!showSkeleton && !!cart.items.length && <button type="button" className="cart-text-button cart-clear" disabled={cart.busy || !!cart.error} onClick={() => setConfirmClear(true)}>Xóa toàn bộ giỏ</button>}
+      <div className="cart-drawer-body" aria-busy={cart.loading}><CartItems selectable />
+        {!cart.loading && !cart.error && !!cart.items.length && <button type="button" className="cart-text-button cart-clear" disabled={cart.busy} onClick={() => setConfirmClear(true)}>Xóa toàn bộ giỏ</button>}
         {drawerOpen && confirmClear && <Notification open title="Xóa giỏ hàng" message="Bạn muốn xóa tất cả sản phẩm khỏi giỏ?" confirmText="Xóa tất cả" onConfirm={cart.clear} onClose={() => setConfirmClear(false)} />}
       </div>
-      <footer className="cart-drawer-footer">{showSkeleton ? <CartSummarySkeleton /> : <><p className="cart-muted">Đã chọn <strong>{cart.selectedItems.reduce((sum, item) => sum + item.quantity, 0)} sản phẩm</strong></p><div className="cart-total"><span>Tạm tính</span><strong>{money(cart.selectedSubtotal)}</strong></div><p className="cart-muted">Phí giao hàng được tính khi đặt hàng. Giỏ chưa giữ tồn kho.</p>
+      {!cart.error && <footer className="cart-drawer-footer">{cart.loading ? <CartSummarySkeleton /> : <><p className="cart-muted">Đã chọn <strong>{cart.selectedItems.reduce((sum, item) => sum + item.quantity, 0)} sản phẩm</strong></p><div className="cart-total"><span>Tạm tính</span><strong>{money(cart.selectedSubtotal)}</strong></div><p className="cart-muted">Phí giao hàng được tính khi đặt hàng. Giỏ chưa giữ tồn kho.</p>
         {cart.selectedItems.some(item => !item.purchasable) && <p className="cart-error">Giảm số lượng hoặc bỏ chọn sản phẩm không đủ hàng.</p>}
         {checkoutError && <p role="alert" className="cart-error">{checkoutError}</p>}
         <button type="button" className="cart-primary w-full" disabled={!canCheckout || startingCheckout} onClick={() => void beginCheckout()}>{startingCheckout ? "Đang kiểm tra…" : "Tiến hành đặt hàng"}</button>
-      </>}</footer>
+      </>}</footer>}
     </aside>
   </div>;
 }

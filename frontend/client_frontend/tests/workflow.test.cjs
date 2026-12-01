@@ -68,6 +68,14 @@ test('forged authentication cookie is checked against backend', async () => {
   });
 });
 
+test('employee sessions cannot open storefront account pages', async () => {
+  await withFetch(async () => Response.json({ data: { id: 12, permissions: ['ORDER_VIEW'] } }), async () => {
+    const response = await proxy(request('/orders', { headers: { Cookie: 'ACCESS_TOKEN=employee-session' } }));
+    assert.equal(response.status, 307);
+    assert.equal(new URL(response.headers.get('location')).pathname, '/login');
+  });
+});
+
 test('backend failure does not allow protected account pages', async () => {
   await withFetch(async () => { throw new Error('Offline'); }, async () => {
     assert.equal((await proxy(request('/orders', { headers: { Cookie: 'ACCESS_TOKEN=test' } }))).status, 503);
@@ -89,7 +97,7 @@ test('expired access cookie can renew a protected page using refresh cookie and 
     const headers = new Headers();
     headers.append('Set-Cookie', 'ACCESS_TOKEN=renewed; Path=/; HttpOnly');
     headers.append('Set-Cookie', 'REFRESH_TOKEN=rotated; Path=/; HttpOnly');
-    return Response.json({ data: { id: 12 } }, { headers });
+    return Response.json({ data: { id: 12, permissions: ["STOREFRONT_LOGIN"] } }, { headers });
   }, async () => {
     const response = await proxy(request('/orders', { headers: { Cookie: 'REFRESH_TOKEN=refresh-session' } }));
     assert.equal(response.headers.get('x-middleware-next'), '1');
