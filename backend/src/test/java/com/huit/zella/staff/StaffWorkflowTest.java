@@ -27,21 +27,28 @@ class StaffWorkflowTest {
   mvc=MockMvcBuilders.webAppContextSetup(context).apply(springSecurity()).build();
   admin=account("ADMIN");target=account("SALES");access=login(admin).getResponse().getCookie("ACCESS_TOKEN");
  }
+
  User account(String role){var u=new User();String key=UUID.randomUUID().toString().substring(0,12);u.setUserName("staff-"+key);u.setEmail(key+"@example.test");u.setPasswordHash(passwords.encode("Password123!"));u.getRoles().add(roles.findByRoleCode(role).orElseThrow());return users.saveAndFlush(u);}
- MvcResult login(User u)throws Exception{return mvc.perform(post("/api/v1/auth/login").contentType("application/json").content("{\"email\":\""+u.getEmail()+"\",\"password\":\"Password123!\"}")).andExpect(status().isOk()).andReturn();}
+
+ MvcResult login(User u)throws Exception{return mvc.perform(post("/api/v1/auth/admin/login").contentType("application/json").content("{\"email\":\""+u.getEmail()+"\",\"password\":\"Password123!\"}")).andExpect(status().isOk()).andReturn();}
+
  String body(Long id,String state,String role){return "{\"userId\":"+id+",\"fullName\":\"Nhân sự kiểm thử\",\"position\":\"Chuyên viên\",\"phone\":\"0901234567\",\"hiredDate\":\"2026-01-01\",\"status\":\""+state+"\",\"roles\":[\""+role+"\"],\"accountActive\":true}";}
+
  String accountBody(User u,boolean active,String role) {
   return "{\"username\":\""+u.getUserName()+"\",\"email\":\""+u.getEmail()+"\",\"roles\":[\""+role+"\"],\"isActive\":"+active+"}";
  }
+
  Staff link(User u) {
   Staff s=new Staff();s.setUser(u);s.setFullName("Nhân sự kiểm thử");s.setPosition("Chuyên viên");s.setHiredDate(java.time.LocalDate.of(2026,1,1));staff.saveAndFlush(s);
   return s;
  }
+
  @Test void searchByEmailAndDuplicateAccountsAreRejected()throws Exception {
   var s=link(target);assertEquals(target.getId(),s.getUser().getId());assertNotNull(s.getId());
   mvc.perform(post("/api/v1/staff").cookie(access).with(csrf()).contentType("application/json").content("{\"fullName\":\"Nhân sự\",\"phone\":\"0901234567\",\"hiredDate\":\"2026-01-01\",\"username\":\""+target.getUserName()+"\",\"email\":\""+target.getEmail()+"\",\"password\":\"Password123!\"}")).andExpect(status().isConflict());
   mvc.perform(get("/api/v1/staff").cookie(access).param("q",target.getEmail()).param("active","true")).andExpect(status().isOk()).andExpect(jsonPath("$.data.content[0].userId").value(target.getId()));
  }
+
  @Test void terminationRevokesAccessAndRefreshEvenAfterReactivation()throws Exception {
   var s=link(target);var logged=login(target);
   mvc.perform(put("/api/v1/user/"+target.getId()).cookie(access).with(csrf()).contentType("application/json").content(accountBody(target,false,"SALES"))).andExpect(status().isOk()).andExpect(jsonPath("$.data.isActive").value(false));
@@ -50,22 +57,26 @@ class StaffWorkflowTest {
   mvc.perform(put("/api/v1/user/"+target.getId()).cookie(access).with(csrf()).contentType("application/json").content(accountBody(target,true,"SALES"))).andExpect(status().isOk());
   mvc.perform(get("/api/v1/auth/me").cookie(logged.getResponse().getCookie("ACCESS_TOKEN"))).andExpect(status().isUnauthorized());
  }
+
  @Test void changingRoleRevokesOldSessionAndPreservesProfileOnDelete()throws Exception {
   var s=link(target);var logged=login(target);
   mvc.perform(put("/api/v1/user/"+target.getId()).cookie(access).with(csrf()).contentType("application/json").content(accountBody(target,true,"WAREHOUSE"))).andExpect(status().isOk());
   mvc.perform(get("/api/v1/auth/me").cookie(logged.getResponse().getCookie("ACCESS_TOKEN"))).andExpect(status().isUnauthorized());
   mvc.perform(delete("/api/v1/user/"+target.getId()).cookie(access).with(csrf())).andExpect(status().isConflict());assertTrue(staff.existsById(s.getId()));
  }
+
  @Test void staffManagementRequiresAdmin()throws Exception {
   var sales=login(target).getResponse().getCookie("ACCESS_TOKEN");
   mvc.perform(get("/api/v1/staff").cookie(sales)).andExpect(status().isForbidden());
   mvc.perform(post("/api/v1/staff").cookie(sales).with(csrf()).contentType("application/json").content(body(target.getId(),"ACTIVE","SALES"))).andExpect(status().isForbidden());
  }
+
  @Test void cannotDisableLastAdmin()throws Exception {
   for(var u:users.findAll()){if(!u.getId().equals(admin.getId()))u.setActive(false);}users.flush();
   var s=link(admin);
   mvc.perform(put("/api/v1/user/"+admin.getId()).cookie(access).with(csrf()).contentType("application/json").content(accountBody(admin,false,"ADMIN"))).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("LAST_ADMIN"));
  }
+
  @Test void profileUpdateCannotChangeAccountPermissionsOrCredentials() throws Exception {
   var s=link(target);var logged=login(target);String hash=target.getPasswordHash(),email=target.getEmail(),username=target.getUserName();long version=target.getAuthVersion();
   String attack=body(admin.getId(),"TERMINATED","ADMIN");
@@ -76,6 +87,7 @@ class StaffWorkflowTest {
   assertEquals(hash,target.getPasswordHash());assertEquals(email,target.getEmail());assertEquals(username,target.getUserName());assertEquals(version,target.getAuthVersion());assertEquals(target.getId(),s.getUser().getId());
   mvc.perform(get("/api/v1/auth/me").cookie(logged.getResponse().getCookie("ACCESS_TOKEN"))).andExpect(status().isOk());
  }
+
  @Test void validatesPhoneAndSixCharacterPassword() throws Exception {
   String key=UUID.randomUUID().toString().substring(0,12);
   String base=body(null,"ACTIVE","SALES");
@@ -93,6 +105,7 @@ class StaffWorkflowTest {
   mvc.perform(put("/api/v1/staff/"+profile.getId()).cookie(access).with(csrf()).contentType("application/json")
    .content(body(profile.getUser().getId(),"ACTIVE","SALES").replace("0901234567","1234567890"))).andExpect(status().isBadRequest());
  }
+
  @Test void createsAccountWithSalesRoleRegardlessOfSubmittedRoles()throws Exception {
   String key=UUID.randomUUID().toString().substring(0,12);
   String req=body(target.getId(),"TERMINATED","ADMIN");req=req.substring(0,req.length()-1)+",\"username\":\""+key+"\",\"email\":\""+key+"@example.test\",\"password\":\"Password123!\"}";

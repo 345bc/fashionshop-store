@@ -22,6 +22,7 @@ class DashboardWorkflowTest extends WarehouseFixture {
     DashboardQuery query(DashboardQuery.Section section,String search) {
         return new DashboardQuery(day,day,section,search,null,null,0,100);
     }
+
     Order order(String suffix, boolean delivered) {
         var o=new Order(); o.setCode("DASH-"+suffix+UUID.randomUUID().toString().substring(0,8));
         o.setRecipientName("Dashboard test");o.setRecipientPhone("0901234567");o.setAddress("Test");
@@ -35,15 +36,18 @@ class DashboardWorkflowTest extends WarehouseFixture {
         if(delivered) {history(o,"SHIPPED","DELIVERED",during);history(o,"DELIVERED","DELIVERED",during.plusHours(1));}
         return o;
     }
+
     void item(Order o,int qty,String cost) {
         var i=new OrderItem();i.setOrder(o);i.setProduct(variant.getProduct());i.setVariant(variant);
         i.setProductName("Test product");i.setSku(variant.getSku());i.setQuantity(qty);
         i.setOriginalUnitPrice(new BigDecimal("150000"));i.setUnitPrice(new BigDecimal("100000"));
         i.setUnitCost(new BigDecimal(cost));em.persist(i);o.getItems().add(i);
     }
+
     void history(Order o,String from,String to,LocalDateTime time) {
         var h=new OrderHistory();h.setOrder(o);h.setOldStatus(from);h.setNewStatus(to);h.setCreatedAt(time);h.setCreatedBy(actor);em.persist(h);
     }
+
     ReturnRequest returned(Order o,boolean intact, boolean completed,BigDecimal amount) {
         var r=new ReturnRequest();r.setCode("RET-"+UUID.randomUUID().toString().substring(0,8));r.setOrder(o);
         r.setStatus(completed?ReturnStatus.COMPLETED:ReturnStatus.RECEIVED);r.setReceivedAt(during);r.setRefundAmount(amount);
@@ -52,8 +56,11 @@ class DashboardWorkflowTest extends WarehouseFixture {
         i.setItemCondition(intact?"INTACT":"DAMAGED");i.setUnitCost(new BigDecimal("40000"));em.persist(i);
         return r;
     }
+
     Map<?,?> summary(Map<String,Object> result) {return (Map<?,?>)result.get("summary");}
+
     BigDecimal n(Map<?,?> m,String key) {return new BigDecimal(m.get(key).toString());}
+
     @Test void multiLineDeliveryAndReturnReconcileAcrossAllReportSections() {
         var sold=order("sold",true);returned(sold,true,false,new BigDecimal("90000"));
         order("pending",false);em.flush();
@@ -72,6 +79,7 @@ class DashboardWorkflowTest extends WarehouseFixture {
         // Execute each SQL report against SQL Server, including empty result sets.
         for(var section:DashboardQuery.Section.values()) assertNotNull(dashboard.report(query(section,"")),section.name());
     }
+
     @Test void failedDeliveryReturnDoesNotReverseUnrecognizedRevenueOrCost() {
         var o=order("failed",false);o.setStatus(OrderStatus.RETURNED);
         returned(o,true,true,new BigDecimal("300000"));em.flush();
@@ -80,6 +88,7 @@ class DashboardWorkflowTest extends WarehouseFixture {
         assertEquals(0,n(s,"cogs").compareTo(BigDecimal.ZERO));
         assertEquals(0,n(s,"cashOut").compareTo(new BigDecimal("300000")));
     }
+
     @Test void vietnamDayBoundariesAndServerPaginationAreApplied() {
         var inside=order("inside",false);inside.setCreatedAt(day.atTime(16,59,59));
         var outside=order("outside",false);outside.setCreatedAt(day.atTime(17,0));em.flush();
@@ -115,6 +124,7 @@ class DashboardWorkflowTest extends WarehouseFixture {
         var afterMetrics=(Map<?,?>)dashboard.report(query(DashboardQuery.Section.purchases,"")).get("current");
         assertEquals(0,n(afterMetrics,"currentDebt").subtract(debt).compareTo(new BigDecimal("350")));
     }
+
     void receipt(String total,String returned,String paid) {
         var r=new com.huit.zella.goodsreceipt.GoodsReceipt();
         r.setCode("DASH-GR-"+UUID.randomUUID().toString().substring(0,8));r.setSupplier(supplier);r.setStatus("POSTED");

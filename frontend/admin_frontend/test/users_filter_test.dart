@@ -27,6 +27,37 @@ class FilterRepository extends UsersRepository {
   }
 }
 
+class BulkRepository extends FilterRepository {
+  final users = <int, bool>{1: true, 2: true};
+  bool rejectSecond = true;
+
+  @override
+  Future<Map<String, dynamic>> getAll({
+    int page = 0,
+    int size = 15,
+    String? query,
+    String? role,
+    bool? active,
+  }) async {
+    calls.add((page: page, query: query, role: role, active: active));
+    return {
+      'content': [
+        for (final user in users.entries)
+          {'id': user.key, 'isActive': user.value},
+      ],
+      'totalElements': users.length,
+      'number': page,
+    };
+  }
+
+  @override
+  Future<Map<String, dynamic>> update(int id, Map<String, dynamic> data) async {
+    if (id == 2 && rejectSecond) throw StateError('update failed');
+    users[id] = data['isActive'] as bool;
+    return data;
+  }
+}
+
 void main() {
   setUpAll(
     () => dotenv.loadFromString(
@@ -84,5 +115,18 @@ void main() {
     expect(provider.currentStatus, 'LOCKED');
     expect(provider.isLoading, false);
     provider.dispose();
+  });
+  test('bulk update reloads and returns only failed ids for retry', () async {
+    final repository = BulkRepository();
+    final provider = UsersProvider(repository: repository);
+    addTearDown(provider.dispose);
+    await provider.loadItems();
+    final failed = await provider.toggleActiveBulk([1, 2], false);
+    expect(failed, {2});
+    expect(provider.items.map((user) => user.isActive), [false, true]);
+    expect(repository.calls, hasLength(2));
+    repository.rejectSecond = false;
+    expect(await provider.toggleActiveBulk(failed.toList(), false), isEmpty);
+    expect(provider.items.map((user) => user.isActive), [false, false]);
   });
 }

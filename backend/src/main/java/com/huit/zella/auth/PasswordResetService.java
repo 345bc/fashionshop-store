@@ -1,5 +1,7 @@
 package com.huit.zella.auth;
 
+import lombok.AccessLevel;
+import lombok.experimental.FieldDefaults;
 import com.huit.zella.common.exception.BusinessException;
 import com.huit.zella.mail.EmailQueue;
 import org.springframework.beans.factory.annotation.Value;
@@ -12,14 +14,15 @@ import java.security.*;
 import java.time.Instant;
 import java.util.*;
 
+@FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
 @Service
 public class PasswordResetService {
-    private final UserRepository users;
-    private final PasswordResetRepository resets;
-    private final PasswordEncoder encoder;
-    private final EmailQueue emails;
-    private final String frontend;
-    private final SecureRandom random = new SecureRandom();
+    UserRepository users;
+    PasswordResetRepository resets;
+    PasswordEncoder encoder;
+    EmailQueue emails;
+    String frontend;
+    SecureRandom random = new SecureRandom();
 
     public PasswordResetService(UserRepository users, PasswordResetRepository resets,
             PasswordEncoder encoder, EmailQueue emails,

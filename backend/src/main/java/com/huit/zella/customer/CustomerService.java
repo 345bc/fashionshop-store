@@ -41,7 +41,7 @@ class CustomerService {
     }
 
     @Transactional
-    public CustomerResponse updateByUserId(Long userId, UpdateCustomerRequest request) {
+    public CustomerResponse updateByUserId(Long userId, CustomerProfileRequest request) {
         Customer customer = requireFeature(userId);
         if (request.isActive() != null) {
              throw new BusinessException(HttpStatus.BAD_REQUEST, "INVALID_REQUEST", "Cannot update active status");
@@ -50,7 +50,7 @@ class CustomerService {
     }
 
     @Transactional
-    public CustomerResponse update(Long id, UpdateCustomerRequest request) {
+    public CustomerResponse update(Long id, CustomerProfileRequest request) {
         Customer customer = customerRepository.findById(id).orElseThrow(() ->
                 new BusinessException(HttpStatus.NOT_FOUND, "CUSTOMER_NOT_FOUND", "Customer not found"));
         customer.setFullName(request.fullName().trim());

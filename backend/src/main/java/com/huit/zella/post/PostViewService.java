@@ -1,5 +1,7 @@
 package com.huit.zella.post;
 
+import lombok.AccessLevel;
+import lombok.experimental.FieldDefaults;
 import com.huit.zella.common.exception.BusinessException;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -8,27 +10,36 @@ import org.springframework.scheduling.annotation.Scheduled;
 import java.time.*;
 import java.util.UUID;
 
+@FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
 @Service
 public class PostViewService {
-    private final PostRepository posts;
-    private final PostViewStore store;
-    private final Clock clock;
+    PostRepository posts;
+    PostViewRepository store;
+    Clock clock;
     @org.springframework.beans.factory.annotation.Autowired
-    public PostViewService(PostRepository posts,PostViewStore store) { this(posts,store,Clock.systemUTC()); }
-    PostViewService(PostRepository posts,PostViewStore store,Clock clock) { this.posts=posts;this.store=store;this.clock=clock; }
-    public record Started(String token, int minimumSeconds) {}
-    public record Counted(boolean counted,int viewCount) {}
+    public PostViewService(PostRepository posts,PostViewRepository store) { this(posts,store,Clock.systemUTC()); }
+
+    PostViewService(PostRepository posts,PostViewRepository store,Clock clock) { this.posts=posts;this.store=store;this.clock=clock; }
+    public record Started(
+            String token,
+            int minimumSeconds
+    ) {}
+    public record Counted(
+            boolean counted,
+            int viewCount
+    ) {}
 
     @Transactional public Started start(String slug,String browserId) {
         Post p=posts.findBySlug(slug).orElseThrow(this::missing);
         Instant now=clock.instant();
         if(!PostService.visible(p,now)) throw missing();
         String token=UUID.randomUUID().toString();
-        store.start(new PostViewStore.Session(token,p.getId(),browserId,now));
+        store.start(new PostViewRepository.Session(token,p.getId(),browserId,now));
         return new Started(token,10);
     }
+
     @Transactional public Counted count(String slug,String browserId,String token) {
-        PostViewStore.Session session=store.session(token).orElseThrow(()->
+        PostViewRepository.Session session=store.session(token).orElseThrow(()->
                 new BusinessException(HttpStatus.GONE,"POST_VIEW_SESSION_EXPIRED","Phiên đọc đã hết hạn"));
         if(!session.browserId().equals(browserId)) throw new BusinessException(HttpStatus.FORBIDDEN,"POST_VIEW_BROWSER_MISMATCH","Phiên đọc không hợp lệ");
         Post p=posts.lockForView(session.postId()).orElseThrow(this::missing);
@@ -47,7 +58,9 @@ public class PostViewService {
         // A consumed session can never increment again, including retries after the five-minute window.
         return new Counted(count,views);
     }
+
     @Scheduled(fixedDelay=3600000) @Transactional
     public void cleanup() { Instant now=clock.instant();store.cleanup(now.minus(Duration.ofHours(1)),now.minus(Duration.ofDays(1))); }
+
     private BusinessException missing(){return new BusinessException(HttpStatus.NOT_FOUND,"POST_NOT_FOUND","Không tìm thấy bài viết");}
 }

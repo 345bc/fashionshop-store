@@ -35,6 +35,7 @@ class PostApiTest {
  }
  @Configuration @EnableMethodSecurity static class Security {
   @Bean PostService service(){return mock(PostService.class);}
+
   @Bean PostManagementController controller(PostService service){return new PostManagementController(service);}
  }
  @Test void onlyAdminAndMarketingCanManagePostsAndCategories() {
@@ -48,5 +49,6 @@ class PostApiTest {
    for(String role:List.of("ADMIN","MARKETING")) {authenticate(role);assertDoesNotThrow(controller::categories);assertDoesNotThrow(()->controller.delete(1L));}
   } finally {SecurityContextHolder.clearContext();}
  }
- private void authenticate(String role) {SecurityContextHolder.getContext().setAuthentication(UsernamePasswordAuthenticationToken.authenticated("tester","",List.of(new SimpleGrantedAuthority("ROLE_"+role))));}
+
+ private void authenticate(String role) {SecurityContextHolder.getContext().setAuthentication(UsernamePasswordAuthenticationToken.authenticated("tester","",("MARKETING".equals(role) || "ADMIN".equals(role) ? List.of(new SimpleGrantedAuthority("POST_CATEGORY_VIEW"), new SimpleGrantedAuthority("POST_DELETE")) : List.of())));}
 }

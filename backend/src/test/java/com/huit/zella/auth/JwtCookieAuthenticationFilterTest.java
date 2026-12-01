@@ -25,11 +25,16 @@ class JwtCookieAuthenticationFilterTest {
 
     @Test void validRequestLoadsAccountOnceAndUsesCurrentRoles() throws Exception {
         var f = new Fixture();
+        f.user.getRoles().iterator().next().getPermissions().add("ROLE_VIEW");
+        var warehouse = new Role();
+        warehouse.setRoleCode("WAREHOUSE");
+        warehouse.getPermissions().add("INVENTORY_VIEW");
+        f.user.getRoles().add(warehouse);
         f.run(4L, false);
         var authentication = SecurityContextHolder.getContext().getAuthentication();
         assertNotNull(authentication);
         assertEquals(1L, ((CurrentUser) authentication.getPrincipal()).id());
-        assertEquals(List.of("ROLE_ADMIN"), authentication.getAuthorities().stream().map(Object::toString).toList());
+        assertEquals(List.of("ROLE_ADMIN", "ROLE_VIEW"), authentication.getAuthorities().stream().map(Object::toString).toList());
         verify(f.users, times(1)).findById(1L);
         verify(f.sessions, times(1)).findById(9L);
         verify(f.tokens, never()).clearLoginCookie(any());
@@ -131,7 +136,7 @@ class JwtCookieAuthenticationFilterTest {
             when(sessions.findById(9L)).thenReturn(Optional.of(session));
             var service = new UserService(users, mock(RoleRepository.class), mock(PasswordEncoder.class),
                     mock(CustomerRepository.class), sessions, mock(StaffRepository.class));
-            filter = new JwtCookieAuthenticationFilter(tokens, service, sessions);
+            filter = new JwtCookieAuthenticationFilter(sessions, tokens, service);
         }
 
         void run(Long version, boolean pending) throws Exception {

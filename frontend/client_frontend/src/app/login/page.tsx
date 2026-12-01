@@ -21,7 +21,7 @@ function LoginContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const requestedReturn = searchParams?.get("returnTo") ?? "/";
-  const returnTo = !requestedReturn.includes("\\") && /^\/(profile|orders|purchase-history|loyalty|checkout|products)(\/|\?|$)/.test(requestedReturn) ? requestedReturn : "/";
+  const returnTo = !requestedReturn.includes("\\") && /^\/(profile|orders|purchase-history|loyalty|checkout|products?)(\/|\?|$)/.test(requestedReturn) ? requestedReturn : "/";
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");

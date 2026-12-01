@@ -5,6 +5,8 @@ import 'package:flutter/services.dart';
 import 'package:material_symbols_icons/symbols.dart';
 import 'package:provider/provider.dart';
 
+import '../../../../widgets/common/form_draft_guard.dart';
+
 import '../../../../core/network/api_client.dart';
 import '../../../../theme/app_theme.dart';
 import '../../data/models/campaign_model.dart';
@@ -29,7 +31,8 @@ class CampaignFormScreen extends StatefulWidget {
   State<CampaignFormScreen> createState() => _CampaignFormScreenState();
 }
 
-class _CampaignFormScreenState extends State<CampaignFormScreen> {
+class _CampaignFormScreenState extends State<CampaignFormScreen>
+    with FormDraftGuard<CampaignFormScreen> {
   final _form = GlobalKey<FormState>();
   final _name = TextEditingController();
   final _description = TextEditingController();
@@ -55,6 +58,34 @@ class _CampaignFormScreenState extends State<CampaignFormScreen> {
   int? _categoryId;
 
   bool get _voucher => widget.kind == CampaignKind.voucher;
+
+  @override
+  List<Object?> get draftValues => [
+    _name.text,
+    _description.text,
+    _code.text,
+    _value.text,
+    _min.text,
+    _cap.text,
+    _limit.text,
+    _points.text,
+    _redeemable,
+    _start,
+    _end,
+    _enabled,
+    _imageUrl,
+    _imageBytes,
+    _isDisplay,
+    _type,
+    _categoryId,
+    ..._products,
+  ];
+
+  @override
+  bool get draftBusy => _saving;
+
+  @override
+  void leaveDraft() => widget.onClose();
 
   @override
   void initState() {
@@ -88,6 +119,7 @@ class _CampaignFormScreenState extends State<CampaignFormScreen> {
         _products.addAll(item.products.map((p) => p.id));
       }
     }
+    captureDraft();
   }
 
   @override
@@ -297,7 +329,7 @@ class _CampaignFormScreenState extends State<CampaignFormScreen> {
                     Row(
                       children: [
                         IconButton(
-                          onPressed: _saving ? null : widget.onClose,
+                          onPressed: _saving ? null : requestClose,
                           tooltip: 'Về danh sách $kind',
                           icon: const Icon(Symbols.arrow_back, size: 20),
                         ),
@@ -538,7 +570,7 @@ class _CampaignFormScreenState extends State<CampaignFormScreen> {
             _number(_points, 'Điểm cần đổi *', max: 2147483647),
             const SizedBox(height: 16),
           ],
-          DropdownButtonFormField<DiscountType>(
+          SearchableSelectField<DiscountType>(
             key: ValueKey('discount_type_${_type}_$_redeemable'),
             initialValue: _type,
             decoration: const InputDecoration(
@@ -1002,7 +1034,7 @@ class _CampaignFormScreenState extends State<CampaignFormScreen> {
           runSpacing: 12,
           children: [
             TextButton(
-              onPressed: _saving ? null : widget.onClose,
+              onPressed: _saving ? null : requestClose,
               child: const Text('Hủy'),
             ),
             FilledButton.icon(

@@ -1,5 +1,7 @@
 package com.huit.zella.auth;
 
+import lombok.AccessLevel;
+import lombok.experimental.FieldDefaults;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -8,9 +10,7 @@ import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.authentication.AnonymousAuthenticationToken;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
-import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.context.SecurityContextHolder;
-import org.springframework.security.oauth2.core.oidc.user.OidcUser;
 import org.springframework.security.web.context.HttpSessionSecurityContextRepository;
 import org.springframework.web.filter.OncePerRequestFilter;
 import com.huit.zella.common.exception.BusinessException;
@@ -18,6 +18,7 @@ import com.huit.zella.common.exception.BusinessException;
 import java.io.IOException;
 import java.util.Set;
 
+@FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
 public class SessionPrincipalRefreshFilter extends OncePerRequestFilter {
     private static final Set<String> SKIPPED_API_PATHS = Set.of(
             "/api/v1/project-info",
@@ -26,8 +27,8 @@ public class SessionPrincipalRefreshFilter extends OncePerRequestFilter {
             "/api/v1/auth/mock-login"
     );
 
-    private final UserService appUserService;
-    private final HttpSessionSecurityContextRepository contextRepository =
+    UserService appUserService;
+    HttpSessionSecurityContextRepository contextRepository =
             new HttpSessionSecurityContextRepository();
 
     public SessionPrincipalRefreshFilter(UserService appUserService) {
@@ -59,10 +60,7 @@ public class SessionPrincipalRefreshFilter extends OncePerRequestFilter {
             if (authentication.getPrincipal() instanceof CurrentUser previous) {
                 refreshed = refreshed.withActiveRole(previous.activeRole());
             }
-            var authorities = java.util.List.of(refreshed.activeRole()).stream()
-                    .map(role -> new SimpleGrantedAuthority("ROLE_" + role))
-                    .toList();
-            var replacement = UsernamePasswordAuthenticationToken.authenticated(refreshed, null, authorities);
+            var replacement = UsernamePasswordAuthenticationToken.authenticated(refreshed, null, refreshed.authorities());
             replacement.setDetails(authentication.getDetails());
             var context = SecurityContextHolder.getContext();
             context.setAuthentication(replacement);
@@ -82,9 +80,6 @@ public class SessionPrincipalRefreshFilter extends OncePerRequestFilter {
         if (authentication.getPrincipal() instanceof CurrentUser currentUser) {
             return currentUser.email();
         }
-//        if (authentication.getPrincipal() instanceof OidcUser oidcUser) {
-//            return UserService.oidcEmail(oidcUser);
-//        }
         return authentication.getName();
     }
 }

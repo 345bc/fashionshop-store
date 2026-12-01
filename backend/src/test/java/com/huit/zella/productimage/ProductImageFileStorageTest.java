@@ -1,5 +1,7 @@
 package com.huit.zella.productimage;
 
+import lombok.AccessLevel;
+import lombok.experimental.FieldDefaults;
 import com.huit.zella.common.exception.BusinessException;
 import org.junit.jupiter.api.Test;
 import org.springframework.mock.web.MockMultipartFile;
@@ -11,9 +13,10 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
 
+@FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
 class ProductImageFileStorageTest {
-    private final S3Client s3Client = mock(S3Client.class);
-    private final ProductImageFileStorage storage =
+    S3Client s3Client = mock(S3Client.class);
+    ProductImageFileStorage storage =
             new ProductImageFileStorage(s3Client, "photos", 1024, "https://images.example.com/");
 
     @Test
@@ -58,6 +61,7 @@ class ProductImageFileStorageTest {
                 () -> storage.store(new MockMultipartFile("file", "photo.png", "image/png", "not an image".getBytes())));
         verifyNoInteractions(s3Client);
     }
+
     @Test
     void storesPostCoverInCloudWithDetectedMimeType() {
         byte[] png = {(byte) 0x89, 'P', 'N', 'G', 13, 10, 0x1a, 10, 0, 0, 0, 0};

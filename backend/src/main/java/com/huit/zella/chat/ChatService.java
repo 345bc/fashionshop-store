@@ -1,5 +1,7 @@
 package com.huit.zella.chat;
 
+import lombok.AccessLevel;
+import lombok.experimental.FieldDefaults;
 import com.huit.zella.common.exception.BusinessException;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -8,16 +10,15 @@ import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.Semaphore;
 
+@FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
 @Service
 public class ChatService {
-    private final RasaClient rasa;
-    private final ChatLogWriter history;
-    private final Semaphore capacity = new Semaphore(8);
-    private final Set<String> inFlight = ConcurrentHashMap.newKeySet();
+    RasaClient rasa;
+    Semaphore capacity = new Semaphore(8);
+    Set<String> inFlight = ConcurrentHashMap.newKeySet();
 
-    public ChatService(RasaClient rasa, ChatLogWriter history) {
+    public ChatService(RasaClient rasa) {
         this.rasa = rasa;
-        this.history = history;
     }
 
     public ChatResponse send(Long userId, ChatRequest request) {
@@ -38,9 +39,7 @@ public class ChatService {
         try {
             String message = request.message().strip();
             var result = rasa.send(sender, message);
-            var response = new ChatResponse(conversationId, result.messages(), result.fallback());
-            history.save(userId, message, response, result.intent());
-            return response;
+            return new ChatResponse(conversationId, result.messages(), result.fallback());
         } finally {
             capacity.release();
             inFlight.remove(sender);

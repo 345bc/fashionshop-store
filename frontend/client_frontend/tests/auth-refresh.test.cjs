@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-require-imports */
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -19,6 +20,23 @@ async function withFetch(fake, work) {
   try { await work(); } finally { global.fetch = previous; }
 }
 const csrf = () => Response.json({ data: { headerName: 'X-XSRF-TOKEN', token: 'csrf-test' } });
+
+test('mutations send session cookies and the server-issued CSRF header', async () => {
+  const api = client();
+  let wrote = false;
+  await withFetch(async (url, options) => {
+    if (url.endsWith('/auth/csrf')) return csrf();
+    assert.ok(url.endsWith('/reference-items'));
+    assert.equal(options.credentials, 'include');
+    assert.equal(options.headers.get('X-XSRF-TOKEN'), 'csrf-test');
+    assert.equal(options.headers.has('Authorization'), false);
+    wrote = true;
+    return Response.json({ data: { id: 1 } });
+  }, async () => {
+    await api.apiRequest('/reference-items', { method: 'POST', body: { name: 'Bản ghi mẫu' } });
+  });
+  assert.equal(wrote, true);
+});
 
 test('simultaneous 401 requests share one refresh and retry once', async () => {
   const api = client(); let renewed = false; let refreshes = 0;

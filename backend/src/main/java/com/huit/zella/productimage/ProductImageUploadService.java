@@ -2,17 +2,20 @@ package com.huit.zella.productimage;
 
 import com.huit.zella.common.exception.BusinessException;
 import com.huit.zella.product.ProductRepository;
+import lombok.AccessLevel;
+import lombok.experimental.FieldDefaults;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 
+@FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
 @Service
 @RequiredArgsConstructor
 public class ProductImageUploadService {
-    private final ProductImageService imageService;
-    private final ProductImageFileStorage storage;
-    private final ProductRepository productRepository;
+    ProductImageService imageService;
+    ProductImageFileStorage storage;
+    ProductRepository productRepository;
 
     public ProductImageResponse upload(Long productId, MultipartFile file, boolean isPrimary, int displayOrder) {
         if (displayOrder < 0) {
@@ -23,7 +26,7 @@ public class ProductImageUploadService {
         }
         ProductImageFileStorage.StoredImage stored = storage.store(file);
         try {
-            return imageService.create(new CreateProductImageRequest(productId, stored.url(), isPrimary, displayOrder));
+            return imageService.create(new ProductImageRequest(productId, stored.url(), isPrimary, displayOrder));
         } catch (RuntimeException error) {
             try {
                 storage.delete(stored.fileName());

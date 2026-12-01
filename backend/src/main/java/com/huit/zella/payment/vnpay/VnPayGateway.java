@@ -1,5 +1,7 @@
 package com.huit.zella.payment.vnpay;
 
+import lombok.AccessLevel;
+import lombok.experimental.FieldDefaults;
 import com.fasterxml.jackson.core.JsonParser;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -18,12 +20,14 @@ import java.time.format.DateTimeFormatter;
 import java.util.*;
 
 /** JSON API uses pipe-separated HMAC data, unlike the payment URL signature. */
+@FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
 @Component
 public class VnPayGateway {
     private static final Logger log = LoggerFactory.getLogger(VnPayGateway.class);
 
+    @FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
     static final class GatewayFailure extends IllegalStateException {
-        private final String responseCode;
+        String responseCode;
 
         GatewayFailure(String reason) {
             this(reason, null, null);
@@ -51,9 +55,9 @@ public class VnPayGateway {
     private static final String[] RESPONSE_FIELDS = {"vnp_ResponseId", "vnp_Command", "vnp_ResponseCode", "vnp_Message",
         "vnp_TmnCode", "vnp_TxnRef", "vnp_Amount", "vnp_BankCode", "vnp_PayDate", "vnp_TransactionNo",
         "vnp_TransactionType", "vnp_TransactionStatus", "vnp_OrderInfo"};
-    private final VnPayProperties properties;
-    private final HttpClient client;
-    private final ObjectMapper json = new ObjectMapper().enable(JsonParser.Feature.STRICT_DUPLICATE_DETECTION);
+    VnPayProperties properties;
+    HttpClient client;
+    ObjectMapper json = new ObjectMapper().enable(JsonParser.Feature.STRICT_DUPLICATE_DETECTION);
 
     @Autowired
     public VnPayGateway(VnPayProperties properties) {
@@ -186,6 +190,7 @@ public class VnPayGateway {
     }
 
     static String minorAmount(PaymentRefund refund) { return refund.getAmount().movePointRight(2).toBigIntegerExact().toString(); }
+
     static String join(Map<String, String> fields, String... names) {
         return String.join("|", Arrays.stream(names).map(name -> fields.getOrDefault(name, "")).toList());
     }

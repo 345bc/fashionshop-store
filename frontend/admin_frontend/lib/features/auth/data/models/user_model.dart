@@ -4,6 +4,7 @@ class UserModel {
   final String username;
   final List<String> roles;
   final String? activeRole;
+  final List<String>? permissions;
 
   UserModel({
     required this.id,
@@ -11,6 +12,7 @@ class UserModel {
     required this.username,
     required this.roles,
     this.activeRole,
+    this.permissions,
   });
 
   factory UserModel.fromJson(Map<String, dynamic> json) {
@@ -20,6 +22,7 @@ class UserModel {
       username: json['username'] ?? '',
       roles: json['roles'] != null ? List<String>.from(json['roles']) : [],
       activeRole: json['activeRole'] as String?,
+      permissions: (json['permissions'] as List?)?.cast<String>(),
     );
   }
 
@@ -30,6 +33,7 @@ class UserModel {
       'username': username,
       'roles': roles,
       'activeRole': activeRole,
+      'permissions': permissions,
     };
   }
 }

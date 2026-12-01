@@ -25,6 +25,7 @@ class DashboardApiTest {
         mvc=MockMvcBuilders.standaloneSetup(new DashboardController(service))
                 .setControllerAdvice(new GlobalExceptionHandler()).build();
     }
+
     @Test void invalidQueryReturns400BeforeQueryingDatabase() throws Exception {
         for(String query:List.of("", "?start=wrong&end=2001-01-02", "?start=2001-01-02&end=2001-01-01",
                 "?start=2001-01-01&end=2003-01-01", "?start=2999-01-01&end=2999-01-02",
@@ -37,6 +38,7 @@ class DashboardApiTest {
                 .andExpect(status().isBadRequest());
         verifyNoInteractions(service);
     }
+
     @Test void defaultsAreValidatedAndBound() throws Exception {
         when(service.report(any())).thenReturn(Map.of("test",true));
         mvc.perform(get("/api/v1/dashboard").param("start","2001-01-01").param("end","2001-01-02"))
@@ -46,6 +48,7 @@ class DashboardApiTest {
     @Configuration @EnableMethodSecurity
     static class SecurityConfig {
         @Bean DashboardService service() {return mock(DashboardService.class);}
+
         @Bean DashboardController controller(DashboardService service) {return new DashboardController(service);}
     }
     @Test void onlyAdminCanReadFinancialReports() {
@@ -58,7 +61,7 @@ class DashboardApiTest {
                 assertThrows(AccessDeniedException.class,()->controller.get(query));
             }
             SecurityContextHolder.getContext().setAuthentication(UsernamePasswordAuthenticationToken.authenticated(
-                    "admin","",List.of(new SimpleGrantedAuthority("ROLE_ADMIN"))));
+                    "admin","",List.of(new SimpleGrantedAuthority("DASHBOARD_VIEW"))));
             assertDoesNotThrow(()->controller.get(query));
         } finally {SecurityContextHolder.clearContext();}
     }

@@ -17,6 +17,7 @@ public interface CategoryRepository extends JpaRepository<Category, Long> {
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select category from Category category where category.id = :id")
     Optional<Category> findByIdForImageUpdate(@Param("id") Long id);
+
     Optional<Category> findByIdAndIsActiveTrue(Long id);
 
     boolean existsBySlugIgnoreCase(String slug);
@@ -33,10 +34,11 @@ public interface CategoryRepository extends JpaRepository<Category, Long> {
     @EntityGraph(attributePaths = "parent")
     @Query("""
             select c from Category c
-            where c.parent is not null
+            where ((:rootOnly = true and c.parent is null) or (:rootOnly = false and c.parent is not null))
+              and (:parentId is null or c.parent.id = :parentId)
               and (:active is null or c.isActive = :active)
               and (:query = '' or lower(c.name) like lower(concat('%', :query, '%'))
                   or lower(c.slug) like lower(concat('%', :query, '%')))
             """)
-    Page<Category> search(@Param("query") String query, @Param("active") Boolean active, Pageable pageable);
+    Page<Category> search(@Param("query") String query, @Param("active") Boolean active, @Param("parentId") Long parentId, @Param("rootOnly") boolean rootOnly, Pageable pageable);
 }

@@ -62,8 +62,8 @@ export function getProductCards({
   return apiRequest(`/product/cards?${params}`, { signal });
 }
 
-export function getProductDetail(slug, { signal } = {}) {
-  return apiRequest(`/product/detail/${slug}`, { signal });
+export function getProductDetail(slug, { signal, localErrorHandling } = {}) {
+  return apiRequest(`/product/detail/${slug}`, { signal, localErrorHandling });
 }
 
 /**

@@ -453,25 +453,28 @@ export default function CheckoutPage() {
               <fieldset disabled={submitting || !!activeDraft} className="flex flex-col gap-10">
                 {/* Giao hàng */}
                 <section>
-                  <h2 className="text-[22px] font-normal text-gray-900 mb-6">Thông Tin giao hàng</h2>
+                  <h2 className="text-[22px] font-normal text-gray-900 mb-6">Thông tin giao hàng</h2>
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
 
                     <div className="md:col-span-2">
-                      <input required maxLength={150} autoComplete="name" value={form.recipientName} onChange={e => setForm({ ...form, recipientName: e.target.value })}
+                      <label htmlFor="checkout-name" className="mb-2 block text-sm font-medium">Họ và tên</label>
+                      <input id="checkout-name" required maxLength={150} autoComplete="name" value={form.recipientName} onChange={e => setForm({ ...form, recipientName: e.target.value })}
                         className="w-full border border-gray-300 rounded-lg px-4 py-3.5 text-[15px] font-medium text-gray-900 placeholder-gray-500 focus:ring-2 focus:ring-black focus:border-black outline-none transition-all"
-                        placeholder="Họ tên" />
+                        placeholder="Ví dụ: Nguyễn Văn An" />
                     </div>
 
                     <div className="md:col-span-2">
-                      <input required maxLength={350} autoComplete="street-address" value={form.street} onChange={e => setForm({ ...form, street: e.target.value })}
+                      <label htmlFor="checkout-street" className="mb-2 block text-sm font-medium">Địa chỉ</label>
+                      <input id="checkout-street" required maxLength={350} autoComplete="street-address" value={form.street} onChange={e => setForm({ ...form, street: e.target.value })}
                         className="w-full border border-gray-300 rounded-lg px-4 py-3.5 text-[15px] font-medium text-gray-900 placeholder-gray-500 focus:ring-2 focus:ring-black focus:border-black outline-none transition-all"
-                        placeholder="Địa chỉ" />
+                        placeholder="Ví dụ: 123 Nguyễn Trãi" />
                     </div>
 
                     <div className="md:col-span-2">
-                      <input maxLength={200} value={form.apartment} onChange={e => setForm({ ...form, apartment: e.target.value })}
+                      <label htmlFor="checkout-apartment" className="mb-2 block text-sm font-medium">Căn hộ, phòng (không bắt buộc)</label>
+                      <input id="checkout-apartment" maxLength={200} value={form.apartment} onChange={e => setForm({ ...form, apartment: e.target.value })}
                         className="w-full border border-gray-300 rounded-lg px-4 py-3.5 text-[15px] font-medium text-gray-900 placeholder-gray-500 focus:ring-2 focus:ring-black focus:border-black outline-none transition-all"
-                        placeholder="Căn hộ, phòng, v.v. (không bắt buộc)" />
+                        placeholder="Ví dụ: Căn hộ 1205" />
                     </div>
 
                     <CheckoutAddressFields city={form.city} ward={form.ward}
@@ -483,9 +486,10 @@ export default function CheckoutPage() {
                     />
 
                     <div className="md:col-span-2">
-                      <input required type="tel" maxLength={10} pattern="0[0-9]{9}" title="Số điện thoại phải có 10 chữ số và bắt đầu bằng 0" autoComplete="tel" value={form.recipientPhone} onChange={e => setForm({ ...form, recipientPhone: e.target.value })}
+                      <label htmlFor="checkout-phone" className="mb-2 block text-sm font-medium">Số điện thoại</label>
+                      <input id="checkout-phone" required type="tel" maxLength={10} pattern="0[0-9]{9}" title="Số điện thoại phải có 10 chữ số và bắt đầu bằng 0" autoComplete="tel" value={form.recipientPhone} onChange={e => setForm({ ...form, recipientPhone: e.target.value })}
                         className="w-full border border-gray-300 rounded-lg px-4 py-3.5 text-[15px] font-medium text-gray-900 placeholder-gray-500 focus:ring-2 focus:ring-black focus:border-black outline-none transition-all"
-                        placeholder="Số điện thoại" />
+                        placeholder="Ví dụ: 0912345678" />
                     </div>
 
                     <div className="md:col-span-2">
@@ -494,9 +498,10 @@ export default function CheckoutPage() {
                         <input type="email" maxLength={254} autoComplete="email" value={form.recipientEmail} onChange={e => setForm({ ...form, recipientEmail: e.target.value })}
                           className="w-full border border-gray-300 rounded-lg px-4 py-3.5 text-[15px] text-gray-900" placeholder="you@gmail.com" />
                       </label>
-                      <textarea rows={3} maxLength={500} value={form.note} onChange={e => setForm({ ...form, note: e.target.value })}
+                      <label htmlFor="checkout-note" className="mb-2 block text-sm font-medium">Ghi chú đơn hàng (không bắt buộc)</label>
+                      <textarea id="checkout-note" rows={3} maxLength={500} value={form.note} onChange={e => setForm({ ...form, note: e.target.value })}
                         className="w-full border border-gray-300 rounded-lg px-4 py-3.5 text-[15px] font-medium text-gray-900 placeholder-gray-500 focus:ring-2 focus:ring-black focus:border-black outline-none transition-all resize-none"
-                        placeholder="Ghi chú đơn hàng" />
+                        placeholder="Ví dụ: Gọi trước khi giao" />
                     </div>
                   </div>
                 </section>

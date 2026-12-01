@@ -26,6 +26,7 @@ class AdminReviewTest {
     @Configuration @EnableMethodSecurity
     static class SecurityTestConfig {
         @Bean AdminReviewService reviewService() { return mock(AdminReviewService.class); }
+
         @Bean AdminReviewController reviewController(AdminReviewService service) { return new AdminReviewController(service); }
     }
 
@@ -41,7 +42,7 @@ class AdminReviewTest {
             }
             for (String role : new String[]{"ADMIN", "CUSTOMER_SUPPORT"}) {
                 SecurityContextHolder.getContext().setAuthentication(UsernamePasswordAuthenticationToken.authenticated(
-                        "tester", "", java.util.List.of(new SimpleGrantedAuthority("ROLE_" + role))));
+                        "tester", "", java.util.List.of(new SimpleGrantedAuthority("REVIEW_DETAIL"))));
                 assertDoesNotThrow(() -> controller.get(1));
             }
         } finally {

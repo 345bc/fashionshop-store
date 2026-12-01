@@ -26,12 +26,16 @@ class CategoryRepository {
     int size = 15,
     String? query,
     bool? active,
+    int? parentId,
+    bool rootOnly = false,
   }) async {
     try {
       final Map<String, dynamic> queryParams = {
         'page': page,
         'size': size,
         'active': ?active,
+        'parentId': ?parentId,
+        if (rootOnly) 'rootOnly': true,
       };
       if (query != null && query.isNotEmpty) {
         queryParams['q'] = query;

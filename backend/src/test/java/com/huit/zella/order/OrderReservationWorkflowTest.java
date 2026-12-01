@@ -24,7 +24,15 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 import org.springframework.security.test.context.support.WithMockUser;
 
-@SpringBootTest(properties = {"app.order.expiration.enabled=false", "app.order.payment-simulation.enabled=true"})
+@SpringBootTest(properties = {
+    "app.order.expiration.enabled=false",
+    "app.order.payment-simulation.enabled=true",
+    "app.payment.vnpay.enabled=true",
+    "app.payment.vnpay.tmn-code=TEST1234",
+    "app.payment.vnpay.hash-secret=local-test-secret",
+    "app.payment.vnpay.payment-url=https://sandbox.vnpayment.vn/paymentv2/vpcpay.html",
+    "app.payment.vnpay.return-url=http://127.0.0.1:3000/checkout"
+})
 @Import(OrderReservationWorkflowTest.TimeConfig.class)
 @Transactional
 @AutoConfigureMockMvc
@@ -32,8 +40,11 @@ class OrderReservationWorkflowTest extends WarehouseFixture {
     static class MutableClock extends Clock {
         Instant value = Instant.parse("2026-10-01T00:00:00Z");
         @Override public ZoneId getZone() { return ZoneOffset.UTC; }
+
         @Override public Clock withZone(ZoneId zone) { return this; }
+
         @Override public Instant instant() { return value; }
+
         void advanceSeconds(long seconds) { value = value.plusSeconds(seconds); }
     }
     @TestConfiguration
@@ -50,13 +61,16 @@ class OrderReservationWorkflowTest extends WarehouseFixture {
 
     @BeforeEach
     void resetTime() { clock.value = Instant.parse("2026-10-01T00:00:00Z"); }
+
     private OrderResponse create() {
-        return orders.create(new CreateOrderRequest(null, "Khách vãng lai", "0900000000", "TP.HCM", null,
-            BigDecimal.ZERO, "ONLINE", List.of(new CreateOrderRequest.Item(variant.getId(), 3))), null);
+        return orders.create(new OrderRequest(null, "Khách vãng lai", "0900000000", "TP.HCM", null,
+            BigDecimal.ZERO, "ONLINE", List.of(new OrderRequest.Item(variant.getId(), 3))), null);
     }
+
     private void pay(OrderResponse order, String transaction) {
         orders.recordOnlinePayment(order.id(), order.totalAmount(), transaction);
     }
+
     @Test
     void guestOrderReservesForExactlyFiveMinutesAndExpiryOnlyReleasesItsOwnQuantity() {
         OrderResponse order = create();
@@ -77,6 +91,7 @@ class OrderReservationWorkflowTest extends WarehouseFixture {
         assertFalse(orders.expire(order.id()));
         assertEquals(2, inventory.history(variant.getId(), org.springframework.data.domain.PageRequest.of(0, 100, org.springframework.data.domain.Sort.by(org.springframework.data.domain.Sort.Direction.DESC, "id"))).getContent().size());
     }
+
     @Test
     void paidBeforeDeadlineAutomaticallyConfirmsAndRepeatedNotificationIsIdempotent() {
         OrderResponse order = create();
@@ -94,6 +109,7 @@ class OrderReservationWorkflowTest extends WarehouseFixture {
         assertEquals(7, variant.getStockQuantity());
         assertEquals(2, variant.getReservedQuantity());
     }
+
     @Test
     void paymentAtDeadlineCancelsAndRequiresRefundWithoutReacquiringStock() {
         OrderResponse order = create();
@@ -106,6 +122,7 @@ class OrderReservationWorkflowTest extends WarehouseFixture {
         pay(order, "TX-LATE");
         assertEquals(2, inventory.history(variant.getId(), org.springframework.data.domain.PageRequest.of(0, 100, org.springframework.data.domain.Sort.by(org.springframework.data.domain.Sort.Direction.DESC, "id"))).getContent().size());
     }
+
     @Test
     void paymentAfterSchedulerHasCancelledOrderDoesNotResurrectIt() {
         OrderResponse order = create();
@@ -116,6 +133,7 @@ class OrderReservationWorkflowTest extends WarehouseFixture {
         assertEquals("REFUND_PENDING", orders.get(order.id()).paymentStatus());
         assertEquals(2, variant.getReservedQuantity());
     }
+
     @Test
     void invalidAmountAndReusedTransactionDoNotConfirmAnotherOrder() {
         OrderResponse first = create();
@@ -126,35 +144,38 @@ class OrderReservationWorkflowTest extends WarehouseFixture {
         assertThrows(BusinessException.class, () -> pay(second, "TX-UNIQUE"));
         assertEquals("PENDING", orders.get(second.id()).status());
     }
+
     @Test
     void guestCheckoutCalculatesFeeAndProtectsStatusWithToken() {
-        CheckoutOrderResponse order = orders.createCheckout(new CreateCheckoutOrderRequest(
+        CheckoutOrderResponse order = orders.createCheckout(new CheckoutOrderRequest(
             "Guest", "0900000000", "TP.HCM", null, "STANDARD",
-            List.of(new CreateOrderRequest.Item(variant.getId(), 1))), null);
+            List.of(new OrderRequest.Item(variant.getId(), 1))), null);
         assertEquals(new BigDecimal("30300.00"), order.totalAmount().setScale(2));
         assertNull(orders.get(order.id()).customerUserId());
         assertEquals(order.code(), orders.checkoutStatus(order.code(), order.checkoutToken()).code());
         assertNull(orders.checkoutStatus(order.code(), order.checkoutToken()).checkoutToken());
         assertThrows(BusinessException.class, () -> orders.checkoutStatus(order.code(), "wrong-token"));
     }
+
     @Test
     void guestCanReturnPaidOrderWithoutCreatingAnAccount() {
         OrderResponse order = create();
         pay(order, "TX-GUEST");
         orders.ship(order.id(), actor.getId());
         orders.deliver(order.id(), actor.getId());
-        ReturnResponse document = returns.create(new CreateReturnRequest(order.id(), "Trả hàng khách vãng lai",
-            List.of(new CreateReturnRequest.Item(order.items().getFirst().id(), 1))), actor.getId());
+        ReturnResponse document = returns.create(new OrderReturnRequest(order.id(), "Trả hàng khách vãng lai",
+            List.of(new OrderReturnRequest.Item(order.items().getFirst().id(), 1))), actor.getId());
         returns.approve(document.id(), actor.getId());
-        returns.receive(document.id(), new ReceiveReturnRequest(List.of(
-            new ReceiveReturnRequest.Item(document.items().getFirst().id(), "INTACT"))), actor.getId());
+        returns.receive(document.id(), new ReturnReceiveRequest(List.of(
+            new ReturnReceiveRequest.Item(document.items().getFirst().id(), "INTACT"))), actor.getId());
         assertEquals(8, variant.getStockQuantity());
     }
+
     @Test
     void codIsRejectedEvenIfCalledDirectlyFromJava() {
         assertEquals("ONLINE_PAYMENT_ONLY", assertThrows(BusinessException.class, () -> orders.create(
-            new CreateOrderRequest(null, "Guest", "0900000000", "TP.HCM", null, BigDecimal.ZERO, "COD",
-                List.of(new CreateOrderRequest.Item(variant.getId(), 1))), null)).getCode());
+            new OrderRequest(null, "Guest", "0900000000", "TP.HCM", null, BigDecimal.ZERO, "COD",
+                List.of(new OrderRequest.Item(variant.getId(), 1))), null)).getCode());
     }
 
     @Test
@@ -191,7 +212,7 @@ class OrderReservationWorkflowTest extends WarehouseFixture {
     }
 
     @Test
-    @WithMockUser(roles = "SUPERADMIN")
+    @WithMockUser(authorities = {"ROLE_ADMIN", "ORDER_PAYMENT_SIMULATION_VIEW", "ORDER_PAYMENT_SIMULATION_CREATE"})
     void temporaryConfirmationApiUsesOnlineWorkflowAndIsIdempotent() throws Exception {
         OrderResponse order = create();
         mockMvc.perform(get("/api/v1/order-test/enabled")).andExpect(status().isOk())

@@ -6,6 +6,8 @@ import com.huit.zella.common.exception.BusinessException;
 import com.huit.zella.inventory.InventoryService;
 import com.huit.zella.order.*;
 import com.huit.zella.productvariant.ProductVariant;
+import lombok.AccessLevel;
+import lombok.experimental.FieldDefaults;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -17,16 +19,17 @@ import java.time.ZoneOffset;
 import java.time.Clock;
 import java.util.*;
 
+@FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
 @Service
 @RequiredArgsConstructor
 public class ReturnService {
-    private final ReturnRepository returnRepository;
-    private final OrderRepository orderRepository;
-    private final OrderService orderService;
-    private final UserRepository userRepository;
-    private final InventoryService inventoryService;
-    private final com.huit.zella.loyalty.LoyaltyService loyalty;
-    private final Clock orderClock;
+    ReturnRepository returnRepository;
+    OrderRepository orderRepository;
+    OrderService orderService;
+    UserRepository userRepository;
+    InventoryService inventoryService;
+    com.huit.zella.loyalty.LoyaltyService loyalty;
+    Clock orderClock;
 
     @Transactional(readOnly = true)
     public org.springframework.data.domain.Page<ReturnOrderSummaryResponse> management(String query, String status,
@@ -49,7 +52,7 @@ public class ReturnService {
     }
 
     @Transactional
-    public ReturnResponse create(CreateReturnRequest request, Long actorId) {
+    public ReturnResponse create(OrderReturnRequest request, Long actorId) {
         Order order = orderService.lock(request.orderId());
         if (order.getStatus() != OrderStatus.SHIPPED && order.getStatus() != OrderStatus.DELIVERED)
             throw error("ORDER_NOT_SHIPPED", "Chỉ lập phiếu trả cho đơn đã xuất kho");
@@ -69,7 +72,7 @@ public class ReturnService {
         document.setCode("RET-" + UUID.randomUUID().toString().replace("-", "").substring(0, 28).toUpperCase(Locale.ROOT));
         document.setOrder(order); document.setCustomer(order.getCustomer()); document.setNote(request.reason().trim());
         Set<Long> ids = new HashSet<>();
-        for (CreateReturnRequest.Item line : request.items()) {
+        for (OrderReturnRequest.Item line : request.items()) {
             if (!ids.add(line.orderItemId())) throw error("DUPLICATE_ITEM", "Dòng đơn hàng bị trùng");
             OrderItem sold = order.getItems().stream().filter(i -> i.getId().equals(line.orderItemId())).findFirst()
                 .orElseThrow(() -> error("INVALID_RETURN_ITEM", "Dòng hàng không thuộc đơn"));
@@ -117,11 +120,11 @@ public class ReturnService {
     }
 
     @Transactional
-    public ReturnResponse receive(Long id, ReceiveReturnRequest request, Long actorId) {
+    public ReturnResponse receive(Long id, ReturnReceiveRequest request, Long actorId) {
         ReturnRequest document = lock(id);
         requireStatus(document, ReturnStatus.APPROVED);
         Map<Long, String> conditions = new HashMap<>();
-        for (ReceiveReturnRequest.Item item : request.items())
+        for (ReturnReceiveRequest.Item item : request.items())
             if (conditions.put(item.returnItemId(), item.condition()) != null)
                 throw error("DUPLICATE_ITEM", "Dòng kiểm tra bị trùng");
         if (conditions.size() != document.getItems().size()
@@ -177,17 +180,17 @@ public class ReturnService {
     }
 
     @Transactional
-    public ReturnResponse complete(Long id, CompleteReturnRequest request, Long actorId) {
+    public ReturnResponse complete(Long id, ReturnCompleteRequest request, Long actorId) {
         return complete(id, request, actorId, false);
     }
 
     /** Called only after an authenticated gateway refund has been confirmed. */
     @Transactional
     public ReturnResponse completeVnPay(Long id, String note, Long actorId) {
-        return complete(id, new CompleteReturnRequest("VNPAY", note), actorId, true);
+        return complete(id, new ReturnCompleteRequest("VNPAY", note), actorId, true);
     }
 
-    private ReturnResponse complete(Long id, CompleteReturnRequest request, Long actorId, boolean gatewayConfirmed) {
+    private ReturnResponse complete(Long id, ReturnCompleteRequest request, Long actorId, boolean gatewayConfirmed) {
         ReturnRequest document = lock(id);
         requireStatus(document, ReturnStatus.RECEIVED);
         if (document.getRefundAmount().signum() > 0 && document.getOrder().getOnlineTransactionId() != null

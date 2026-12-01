@@ -21,43 +21,56 @@ class TestAuthProvider extends AuthProvider {
 
 void main() {
   setUpAll(() {
-    dotenv.loadFromString(envString: 'API_BASE_URL=http://localhost:8080/api/v1');
+    dotenv.loadFromString(
+      envString: 'API_BASE_URL=http://localhost:8080/api/v1',
+    );
   });
 
   for (final succeeds in [false, true]) {
-    testWidgets('Login shows ${succeeds ? 'success' : 'error'} message', (
-      tester,
-    ) async {
-      final provider = TestAuthProvider(succeeds);
-      await tester.pumpWidget(
-        ChangeNotifierProvider<AuthProvider>.value(
-          value: provider,
-          child: MaterialApp(
-            builder: FToastBuilder(),
-            navigatorKey: adminNavigatorKey,
-            home: const LoginScreen(),
+    testWidgets(
+      'Keyboard login shows ${succeeds ? 'success' : 'error'} message',
+      (tester) async {
+        tester.view.physicalSize = const Size(360, 640);
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetDevicePixelRatio);
+        final provider = TestAuthProvider(succeeds);
+        await tester.pumpWidget(
+          ChangeNotifierProvider<AuthProvider>.value(
+            value: provider,
+            child: MaterialApp(
+              builder: FToastBuilder(),
+              navigatorKey: adminNavigatorKey,
+              home: const LoginScreen(),
+            ),
           ),
-        ),
-      );
+        );
 
-      await tester.enterText(
-        find.byType(TextFormField).first,
-        'admin@example.com',
-      );
-      await tester.enterText(find.byType(TextFormField).last, 'password123');
-      await tester.tap(find.text('Đăng nhập'));
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 300));
+        await tester.enterText(
+          find.byType(TextFormField).first,
+          'admin@example.com',
+        );
+        await tester.testTextInput.receiveAction(TextInputAction.next);
+        await tester.pump();
+        final password = tester.widget<EditableText>(
+          find.byType(EditableText).last,
+        );
+        expect(password.focusNode.hasFocus, isTrue);
+        await tester.enterText(find.byType(TextFormField).last, 'password123');
+        await tester.testTextInput.receiveAction(TextInputAction.done);
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 300));
 
-      expect(
-        find.text(
-          succeeds ? 'Đăng nhập thành công' : 'Sai thông tin đăng nhập',
-        ),
-        findsOneWidget,
-      );
-      FToast().removeQueuedCustomToasts();
-      await tester.pumpWidget(const SizedBox.shrink());
-      provider.dispose();
-    });
+        expect(
+          find.text(
+            succeeds ? 'Đăng nhập thành công' : 'Sai thông tin đăng nhập',
+          ),
+          findsOneWidget,
+        );
+        FToast().removeQueuedCustomToasts();
+        await tester.pumpWidget(const SizedBox.shrink());
+        provider.dispose();
+      },
+    );
   }
 }

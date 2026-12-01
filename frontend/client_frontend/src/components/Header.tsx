@@ -14,6 +14,7 @@ import { useAuth } from "../auth/AuthContext";
 import { useCart } from "../cart/CartContext";
 import { getCategories, getCategoriesParent } from "../service/categoriesApi";
 
+const headerActionClass = "grid size-10 cursor-pointer place-items-center rounded-full border-0 bg-transparent text-black motion-safe:transition-colors motion-safe:duration-150 hover:bg-black/10 aria-expanded:bg-black/10 active:bg-black/20 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black";
 
 interface category {
   id: number,
@@ -296,15 +297,15 @@ export default function Header() {
 
           {/* Tìm kiếm */}
           <div className="flex items-center justify-end gap-1.5">
-            <button type="button" className="grid size-10 place-items-center rounded-full text-black transition-colors hover:bg-black/5" aria-label="Tìm kiếm" onClick={openSearch}>
+            <button type="button" className={headerActionClass} aria-label="Tìm kiếm" onClick={openSearch}>
               <span className="material-symbols-outlined" style={{ fontSize: 22 }}>search</span>
             </button>
-            <button type="button" onClick={openCart} className="relative grid size-10 place-items-center rounded-full border-0 bg-transparent text-black transition-colors hover:bg-black/5" aria-label={`Mở giỏ hàng, ${cart.totalQuantity} sản phẩm`} aria-expanded={cart.drawerOpen}>
+            <button type="button" onClick={openCart} className={`relative ${headerActionClass}`} aria-label={`Mở giỏ hàng, ${cart.totalQuantity} sản phẩm`} aria-expanded={cart.drawerOpen}>
               <span className="material-symbols-outlined" style={{ fontSize: 22 }}>shopping_bag</span>
               <span className="absolute top-1.5 right-1.5 grid size-3.75 place-items-center rounded-full bg-black text-[8px] font-bold text-white shadow-sm">{cart.totalQuantity}</span>
             </button>
             <div ref={accountRef} className="relative">
-              <button type="button" onClick={() => { setCatalogOpen(false); setMobileOpen(false); setAccountOpen(open => !open); }} aria-expanded={accountOpen} aria-controls="account-menu" className="grid size-10 place-items-center rounded-full text-black transition-colors hover:bg-black/5" aria-label="Mở menu tài khoản">
+              <button type="button" onClick={() => { setCatalogOpen(false); setMobileOpen(false); setAccountOpen(open => !open); }} aria-expanded={accountOpen} aria-controls="account-menu" className={headerActionClass} aria-label="Mở menu tài khoản">
                 {auth.user && (auth.user.avatar || auth.user.picture || auth.user.photoUrl || auth.user.imageUrl) ? (
                   <Image unoptimized width={28} height={28} src={(auth.user.avatar || auth.user.picture || auth.user.photoUrl || auth.user.imageUrl) as string} alt="Avatar" className="size-7 rounded-full object-cover border border-black/10" />
                 ) : auth.user ? (

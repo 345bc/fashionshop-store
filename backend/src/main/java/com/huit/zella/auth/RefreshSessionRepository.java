@@ -6,9 +6,11 @@ import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import java.util.Optional;
+import java.util.List;
 
 public interface RefreshSessionRepository extends JpaRepository<RefreshSession, Long> {
-    java.util.List<RefreshSession> findByUserIdAndRevokedAtIsNull(Long userId);
+    List<RefreshSession> findByUserIdAndRevokedAtIsNull(Long userId);
+
     default void revokeAllForUser(Long userId, java.time.Instant now) {
         findByUserIdAndRevokedAtIsNull(userId).forEach(session -> session.setRevokedAt(now));
     }

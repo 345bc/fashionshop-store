@@ -7,37 +7,46 @@ import com.huit.zella.order.CheckoutPriceResponse;
 import java.math.*;
 import java.time.*;
 import java.util.Locale;
+import java.util.List;
+import lombok.AccessLevel;
+import lombok.experimental.FieldDefaults;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+@FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
 @Service @RequiredArgsConstructor
 public class VoucherService {
-    private final VoucherRepository vouchers;
-    private final Clock orderClock;
-    private final CheckoutPricingService pricing;
-    public void prepare(Order order,Long userId,String shippingMethod) { pricing.prepare(order,userId,shippingMethod); }
+    VoucherRepository vouchers;
+    Clock orderClock;
+    CheckoutPricingService pricing;
+    public void applyShippingAndMembershipPricing(Order order,Long userId,String shippingMethod) { pricing.applyShippingAndMembershipPricing(order,userId,shippingMethod); }
+
     public CheckoutPriceResponse snapshot(Order order) { return pricing.snapshot(order); }
+
     @Transactional
     public void apply(Order order,Long userId,String code) {
         apply(order,userId,code,true);
     }
+
     @Transactional
-    public CheckoutPriceResponse quote(java.util.List<com.huit.zella.cart.CartItemRequest> items, Long userId, String code,
+    public CheckoutPriceResponse quote(List<com.huit.zella.cart.CartItemRequest> items, Long userId, String code,
             com.huit.zella.cart.CartService cart) {
         return quote(items,userId,code,"STANDARD",cart);
     }
+
     @Transactional
-    public CheckoutPriceResponse quote(java.util.List<com.huit.zella.cart.CartItemRequest> items, Long userId, String code,
+    public CheckoutPriceResponse quote(List<com.huit.zella.cart.CartItemRequest> items, Long userId, String code,
             String shippingMethod,com.huit.zella.cart.CartService cart) {
         var result=cart.quote(items);
         if(result.items().isEmpty() || result.items().stream().anyMatch(item -> !item.purchasable())) throw error("Giỏ hàng có sản phẩm không thể đặt");
         Order order=new Order(); order.setSubtotal(result.subtotal()); order.setTotalAmount(result.subtotal());
-        prepare(order,userId,shippingMethod);
+        applyShippingAndMembershipPricing(order,userId,shippingMethod);
         apply(order,userId,code,false);
         return snapshot(order);
     }
+
     private void apply(Order order,Long userId,String code,boolean reserve) {
         if(code==null || code.isBlank()) return;
         Voucher voucher=vouchers.lockCode(code.trim().toUpperCase(Locale.ROOT)).orElseThrow(()->error("Không tìm thấy voucher"));
@@ -65,6 +74,7 @@ public class VoucherService {
         order.setVoucher(voucher);
         if(reserve) voucher.setUsedCount(Math.addExact(voucher.getUsedCount()==null?0:voucher.getUsedCount(),1));
     }
+
     @Transactional
     public void release(Order order) {
         if(order.getVoucher()==null || "PAID".equals(order.getPaymentStatus())) return;
@@ -72,5 +82,6 @@ public class VoucherService {
         voucher.setUsedCount(Math.max(0,voucher.getUsedCount()-1));
         order.setVoucher(null);
     }
+
     private BusinessException error(String message) { return new BusinessException(HttpStatus.CONFLICT,"INVALID_VOUCHER",message); }
 }

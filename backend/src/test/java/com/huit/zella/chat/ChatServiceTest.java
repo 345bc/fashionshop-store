@@ -13,16 +13,14 @@ import static org.mockito.Mockito.*;
 
 class ChatServiceTest {
     final RasaClient rasa = mock(RasaClient.class);
-    final ChatLogWriter history = mock(ChatLogWriter.class);
-    final ChatService service = new ChatService(rasa, history);
+    final ChatService service = new ChatService(rasa);
     final RasaClient.Result result = new RasaClient.Result(List.of(new ChatResponse.Message("Xin chào", null, List.of(), null)), "greet", false);
 
-    @Test void createsConversationAndWritesAuthenticatedUserHistory() {
+    @Test void createsConversationForAuthenticatedUser() {
         when(rasa.send(anyString(), anyString())).thenReturn(result);
         ChatResponse response = service.send(7L, new ChatRequest("  Xin chào  ", null));
         assertNotNull(response.conversationId());
         verify(rasa).send("zella-7-" + response.conversationId(), "Xin chào");
-        verify(history).save(7L, "Xin chào", response, "greet");
     }
 
     @Test void identicalConversationIdsAreIsolatedBetweenAccounts() {
@@ -39,7 +37,7 @@ class ChatServiceTest {
         assertThrows(BusinessException.class, () -> service.send(null, new ChatRequest("Hi", null)));
         assertThrows(BusinessException.class, () -> service.send(7L, new ChatRequest(" ", null)));
         assertThrows(BusinessException.class, () -> service.send(7L, new ChatRequest("x".repeat(1001), null)));
-        verifyNoInteractions(rasa, history);
+        verifyNoInteractions(rasa);
     }
 
     @Test void rejectsOverlappingTurnsAndReleasesConversationAfterModelFailure() throws Exception {

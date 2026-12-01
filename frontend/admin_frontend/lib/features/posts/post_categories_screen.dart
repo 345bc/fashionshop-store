@@ -254,7 +254,7 @@ class _PostCategoriesScreenState extends State<PostCategoriesScreen> {
                 icon: const Icon(Icons.refresh),
               ),
             ),
-            const SizedBox(height: 32),
+            const SizedBox(height: 24),
             FeatureToolbar(
               searchHint: 'Tìm kiếm danh mục theo tên hoặc slug',
               initialSearchText: _searchQuery,
@@ -291,7 +291,7 @@ class _PostCategoriesScreenState extends State<PostCategoriesScreen> {
                 },
               ),
             ),
-            const SizedBox(height: 24),
+            const SizedBox(height: 12),
             Container(
               decoration: BoxDecoration(
                 color: Colors.white,
@@ -331,10 +331,11 @@ class _PostCategoriesScreenState extends State<PostCategoriesScreen> {
 
                   return Column(
                     children: [
-                      Padding(
+                      Container(
+                        color: AppTheme.surface,
                         padding: const EdgeInsets.symmetric(
                           horizontal: 24,
-                          vertical: 16,
+                          vertical: 12,
                         ),
                         child: Row(
                           children: [
@@ -355,9 +356,9 @@ class _PostCategoriesScreenState extends State<PostCategoriesScreen> {
                               },
                             ),
                             const SizedBox(width: 16),
-                            Expanded(flex: 4, child: _header('DANH MỤC')),
-                            Expanded(flex: 3, child: _header('SLUG')),
-                            Expanded(flex: 2, child: _header('TRẠNG THÁI')),
+                            Expanded(flex: 4, child: _header('Danh mục')),
+                            Expanded(flex: 3, child: _header('Slug')),
+                            Expanded(flex: 2, child: _header('Trạng thái')),
                             const SizedBox(width: 48),
                           ],
                         ),

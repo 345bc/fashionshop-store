@@ -1,22 +1,34 @@
 package com.huit.zella.post;
 
+import lombok.AccessLevel;
+import lombok.experimental.FieldDefaults;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import java.time.*;
 import java.util.List;
 
+@FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
 @Service
 public class PopularPostService {
-    private final JdbcTemplate jdbc;
-    private final Clock clock;
+    JdbcTemplate jdbc;
+    Clock clock;
     @org.springframework.beans.factory.annotation.Autowired
     public PopularPostService(JdbcTemplate jdbc) { this(jdbc, Clock.systemUTC()); }
+
     PopularPostService(JdbcTemplate jdbc, Clock clock) { this.jdbc = jdbc; this.clock = clock; }
 
-    public record PopularPost(Long id, String title, String slug, String summary, String thumbnail,
-                              Long categoryId, String categoryName, Instant publishedAt,
-                              int viewCount) {}
+    public record PopularPost(
+            Long id,
+            String title,
+            String slug,
+            String summary,
+            String thumbnail,
+            Long categoryId,
+            String categoryName,
+            Instant publishedAt,
+            int viewCount
+    ) {}
 
     @Transactional(readOnly = true)
     public List<PopularPost> mostViewed() { return mostViewed(1); }

@@ -1,5 +1,7 @@
 package com.huit.zella.chat;
 
+import lombok.AccessLevel;
+import lombok.experimental.FieldDefaults;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -19,14 +21,19 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
+@FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
 @Component
 public class RasaClient {
-    public record Result(List<ChatResponse.Message> messages, String intent, boolean fallback) {}
+    public record Result(
+            List<ChatResponse.Message> messages,
+            String intent,
+            boolean fallback
+    ) {}
 
-    private final String baseUrl;
-    private final Duration timeout;
-    private final ObjectMapper json = new ObjectMapper();
-    private final HttpClient http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(5)).build();
+    String baseUrl;
+    Duration timeout;
+    ObjectMapper json = new ObjectMapper();
+    HttpClient http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(5)).build();
 
     public RasaClient(@Value("${app.chat.rasa.base-url:http://127.0.0.1:9090}") String baseUrl,
                       @Value("${app.chat.rasa.timeout-seconds:60}") long timeoutSeconds) {
@@ -71,7 +78,10 @@ public class RasaClient {
         }
     }
 
-    private record GatewayReply(List<ChatResponse.Message> messages, String intent) {}
+    private record GatewayReply(
+            List<ChatResponse.Message> messages,
+            String intent
+    ) {}
 
     private GatewayReply parse(String body) {
         try {

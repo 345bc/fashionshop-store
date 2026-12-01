@@ -44,6 +44,14 @@ class SuppliersProvider extends ChangeNotifier {
     loadItems();
   }
 
+  void resetFilters() {
+    _query = '';
+    _status = 'all';
+    _page = 0;
+    _requestId++;
+    _isLoading = false;
+  }
+
   Future<void> loadItems() async {
     _isLoading = true;
     _error = null;

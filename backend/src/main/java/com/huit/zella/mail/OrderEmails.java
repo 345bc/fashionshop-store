@@ -3,17 +3,20 @@ package com.huit.zella.mail;
 import com.huit.zella.order.Order;
 import com.huit.zella.order.OrderItem;
 import com.huit.zella.order.OrderStatus;
+import lombok.AccessLevel;
+import lombok.experimental.FieldDefaults;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import java.text.NumberFormat;
 import java.util.Locale;
 
+@FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
 @Service @RequiredArgsConstructor
 public class OrderEmails {
-    private final EmailQueue queue;
-    private final OrderEmailTemplate template;
-    private final com.huit.zella.productimage.ProductImageRepository productImages;
-    private final com.huit.zella.variantimage.VariantImageRepository variantImages;
+    EmailQueue queue;
+    OrderEmailTemplate template;
+    com.huit.zella.productimage.ProductImageRepository productImages;
+    com.huit.zella.variantimage.VariantImageRepository variantImages;
 
     public void enqueue(Order order, boolean created) {
         String recipient = order.getRecipientEmail();

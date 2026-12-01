@@ -18,6 +18,9 @@ class UsersProvider extends ChangeNotifier {
   List<UserResponseModel> _items = [];
   int _totalElements = 0;
   int _currentPage = 0;
+  int _requestedPage = 0;
+
+  Future<void> retry() => loadItems(page: _requestedPage);
   final int _pageSize = 15;
 
   String? _currentQuery;
@@ -32,6 +35,16 @@ class UsersProvider extends ChangeNotifier {
   String? get currentQuery => _currentQuery;
   String? get currentRole => _currentRole;
 
+  void resetFilters() {
+    _currentQuery = null;
+    _currentRole = null;
+    _currentStatus = 'ALL';
+    _currentPage = 0;
+    _requestedPage = 0;
+    _requestId++;
+    _isLoading = false;
+  }
+
   Future<void> loadItems({
     int page = 0,
     String? query,
@@ -39,6 +52,7 @@ class UsersProvider extends ChangeNotifier {
     String? status,
   }) async {
     final requestId = ++_requestId;
+    _requestedPage = page;
     try {
       _isLoading = true;
       _error = null;
@@ -100,24 +114,24 @@ class UsersProvider extends ChangeNotifier {
     }
   }
 
-  Future<void> toggleActiveBulk(List<int> ids, bool isActive) async {
-    try {
-      _isLoading = true;
-      notifyListeners();
-      final futures = ids.map((id) {
-        final item = _items.firstWhere((e) => e.id == id);
-        final data = item.toJson();
-        data['isActive'] = isActive;
-        return _repository.update(id, data);
-      });
-      await Future.wait(futures);
-      await loadItems(page: _currentPage);
-    } catch (e) {
-      rethrow;
-    } finally {
-      _isLoading = false;
-      notifyListeners();
-    }
+  Future<Set<int>> toggleActiveBulk(List<int> ids, bool isActive) async {
+    final users = {for (final user in _items) user.id: user};
+    final results = await Future.wait(
+      ids.map((id) async {
+        try {
+          final user =
+              users[id] ??
+              UserResponseModel.fromJson(await _repository.getById(id));
+          final data = user.toJson()..['isActive'] = isActive;
+          await _repository.update(id, data);
+          return null;
+        } catch (_) {
+          return id;
+        }
+      }),
+    );
+    await loadItems(page: _currentPage);
+    return results.whereType<int>().toSet();
   }
 
   Future<void> deleteItem(int id) async {

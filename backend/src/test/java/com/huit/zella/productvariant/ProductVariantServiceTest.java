@@ -1,5 +1,7 @@
 package com.huit.zella.productvariant;
 
+import lombok.AccessLevel;
+import lombok.experimental.FieldDefaults;
 import com.huit.zella.color.Color;
 import com.huit.zella.color.ColorRepository;
 import com.huit.zella.common.exception.BusinessException;
@@ -22,12 +24,13 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.*;
 
+@FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
 class ProductVariantServiceTest {
-    private final ProductVariantRepository variants = mock(ProductVariantRepository.class);
-    private final ProductRepository products = mock(ProductRepository.class);
-    private final SizeRepository sizes = mock(SizeRepository.class);
-    private final ColorRepository colors = mock(ColorRepository.class);
-    private final ProductVariantService service = new ProductVariantService(variants, products, sizes, colors);
+    ProductVariantRepository variants = mock(ProductVariantRepository.class);
+    ProductRepository products = mock(ProductRepository.class);
+    SizeRepository sizes = mock(SizeRepository.class);
+    ColorRepository colors = mock(ColorRepository.class);
+    ProductVariantService service = new ProductVariantService(variants, products, sizes, colors);
 
     @Test
     void generatesSkuFromProductSlugColorCodeAndSizeName() {
@@ -47,7 +50,7 @@ class ProductVariantServiceTest {
         when(sizes.findById(3)).thenReturn(Optional.of(size));
         when(variants.save(any(ProductVariant.class))).thenAnswer(call -> call.getArgument(0));
 
-        ProductVariantResponse result = service.create(new CreateProductVariantRequest(
+        ProductVariantResponse result = service.create(new ProductVariantRequest(
                 1L, 3, 2, BigDecimal.TEN, BigDecimal.ONE, 0, 0, true));
 
         assertEquals("ao-thun-DEN-XL", result.sku());

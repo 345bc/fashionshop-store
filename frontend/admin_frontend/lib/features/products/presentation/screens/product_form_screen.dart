@@ -2,6 +2,8 @@ import 'package:material_symbols_icons/symbols.dart';
 import 'package:flutter/material.dart';
 import 'package:file_picker/file_picker.dart';
 
+import '../../../../widgets/common/form_draft_guard.dart';
+
 import '../../../../theme/app_theme.dart';
 import '../../../../widgets/common/searchable_select_field.dart';
 import '../../../../core/network/api_endpoints.dart';
@@ -24,7 +26,8 @@ class ProductFormScreen extends StatefulWidget {
   State<ProductFormScreen> createState() => _ProductFormScreenState();
 }
 
-class _ProductFormScreenState extends State<ProductFormScreen> {
+class _ProductFormScreenState extends State<ProductFormScreen>
+    with FormDraftGuard<ProductFormScreen> {
   final _formKey = GlobalKey<FormState>();
 
   late TextEditingController _nameController;
@@ -46,6 +49,38 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
   late bool _isActive;
   int? _productId;
   bool get _isEditing => widget.product != null;
+
+  @override
+  List<Object?> get draftValues => [
+    _nameController.text,
+    _styleController.text,
+    _occasionController.text,
+    _basePriceController.text,
+    _descriptionController.text,
+    _selectedCategoryId,
+    _selectedSupplierId,
+    _selectedSizeGuideId,
+    _isActive,
+  ];
+
+  @override
+  List<Object?> get draftAttachments => [
+    for (final image in _images)
+      (
+        image.id,
+        image.imageUrl,
+        image.file,
+        image.displayOrder,
+        identical(image, _primaryImage),
+      ),
+    ..._deletedImageIds,
+  ];
+
+  @override
+  bool get draftBusy => _isLoading;
+
+  @override
+  void leaveDraft() => _close();
 
   @override
   void initState() {
@@ -89,6 +124,7 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
       context.read<SizeGuidesProvider>().loadItems();
       if (_isEditing) _loadImages();
     });
+    captureDraft();
   }
 
   Future<void> _loadImages() async {
@@ -115,6 +151,7 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
         }
         _primaryImage ??= _images.isEmpty ? null : _images.first;
       });
+      captureDraftAttachments();
     } catch (error) {
       if (mounted) setState(() => _imagesError = error.toString());
     } finally {
@@ -313,7 +350,7 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
+    final screen = Scaffold(
       backgroundColor: const Color(0xFFF8F9FC),
       body: Theme(
         data: Theme.of(context).copyWith(
@@ -357,7 +394,7 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
                           children: [
                             IconButton(
                               tooltip: 'Về danh sách sản phẩm',
-                              onPressed: _close,
+                              onPressed: requestClose,
                               icon: const Icon(Symbols.arrow_back, size: 20),
                             ),
                             const SizedBox(width: 8),
@@ -375,7 +412,7 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
                           ],
                         ),
                         TextButton(
-                          onPressed: _close,
+                          onPressed: requestClose,
                           child: const Text('Sản phẩm / Thông tin sản phẩm'),
                         ),
                       ],
@@ -771,7 +808,10 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
                       spacing: 12,
                       runSpacing: 12,
                       children: [
-                        TextButton(onPressed: _close, child: const Text('Hủy')),
+                        TextButton(
+                          onPressed: requestClose,
+                          child: const Text('Hủy'),
+                        ),
                         OutlinedButton(
                           onPressed: () => _submit(active: false),
                           style: OutlinedButton.styleFrom(
@@ -823,6 +863,7 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
         ),
       ),
     );
+    return widget.onClose == null ? guardRoute(screen) : screen;
   }
 
   Widget _field(String label, Widget field) => Column(

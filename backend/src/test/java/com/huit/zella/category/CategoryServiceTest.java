@@ -1,5 +1,7 @@
 package com.huit.zella.category;
 
+import lombok.AccessLevel;
+import lombok.experimental.FieldDefaults;
 import com.huit.zella.common.exception.BusinessException;
 import com.huit.zella.product.ProductRepository;
 import org.junit.jupiter.api.Test;
@@ -12,10 +14,11 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.Mockito.*;
 
+@FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
 class CategoryServiceTest {
-    private final CategoryRepository categories = mock(CategoryRepository.class);
-    private final ProductRepository products = mock(ProductRepository.class);
-    private final CategoryService service = new CategoryService(categories, products,
+    CategoryRepository categories = mock(CategoryRepository.class);
+    ProductRepository products = mock(ProductRepository.class);
+    CategoryService service = new CategoryService(categories, products,
             mock(com.huit.zella.productimage.ProductImageFileStorage.class));
 
     @Test
@@ -29,7 +32,7 @@ class CategoryServiceTest {
         when(categories.findByIdAndIsActiveTrue(2L)).thenReturn(Optional.of(child));
 
         BusinessException error = assertThrows(BusinessException.class,
-                () -> service.update(1L, new CreateCategoryRequest("Tops", 2L, true)));
+                () -> service.update(1L, new CategoryRequest("Tops", 2L, true)));
 
         assertEquals("CATEGORY_CYCLE", error.getCode());
         verify(categories, never()).save(any());
@@ -72,7 +75,7 @@ class CategoryServiceTest {
         when(categories.findByIdAndIsActiveTrue(1L)).thenReturn(Optional.of(parent));
         when(categories.save(any(Category.class))).thenAnswer(call -> call.getArgument(0));
 
-        CategoryResponse result = service.create(new CreateCategoryRequest("Áo Đẹp Nam", 1L, true));
+        CategoryResponse result = service.create(new CategoryRequest("Áo Đẹp Nam", 1L, true));
 
         assertEquals("ao-dep-nam", result.slug());
     }

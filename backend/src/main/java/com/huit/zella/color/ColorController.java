@@ -35,15 +35,15 @@ public class ColorController {
         )));
     }
 
-    @PreAuthorize("hasAnyRole('ADMIN')")
+    @PreAuthorize("hasAuthority('COLOR_CREATE')")
     @PostMapping
-    public ResponseEntity<ApiResponse<ColorResponse>> create(@Valid @RequestBody CreateColorRequest request) {
+    public ResponseEntity<ApiResponse<ColorResponse>> create(@Valid @RequestBody ColorRequest request) {
         return ResponseEntity.status(HttpStatus.CREATED).body(ApiResponse.success(colorService.create(request)));
     }
 
-    @PreAuthorize("hasAnyRole('ADMIN')")
+    @PreAuthorize("hasAuthority('COLOR_EDIT')")
     @PutMapping("/{id}")
-    public ApiResponse<ColorResponse> update(@PathVariable Integer id, @Valid @RequestBody CreateColorRequest request) {
+    public ApiResponse<ColorResponse> update(@PathVariable Integer id, @Valid @RequestBody ColorRequest request) {
         return ApiResponse.success(colorService.update(id, request));
     }
 

@@ -434,7 +434,7 @@ class _PostsScreenState extends State<PostsScreen> {
               icon: const Icon(Icons.refresh),
             ),
           ),
-          const SizedBox(height: 32),
+          const SizedBox(height: 24),
           FeatureToolbar(
             searchHint: 'Tìm kiếm bài viết theo tiêu đề...',
             initialSearchText: _search.text,
@@ -508,7 +508,7 @@ class _PostsScreenState extends State<PostsScreen> {
               ],
             ),
           ),
-          const SizedBox(height: 24),
+          const SizedBox(height: 12),
           Container(
             decoration: BoxDecoration(
               color: Colors.white,
@@ -548,10 +548,11 @@ class _PostsScreenState extends State<PostsScreen> {
 
                 return Column(
                   children: [
-                    Padding(
+                    Container(
+                      color: AppTheme.surface,
                       padding: const EdgeInsets.symmetric(
                         horizontal: 24,
-                        vertical: 16,
+                        vertical: 12,
                       ),
                       child: Row(
                         children: [
@@ -572,13 +573,13 @@ class _PostsScreenState extends State<PostsScreen> {
                             },
                           ),
                           const SizedBox(width: 16),
-                          Expanded(flex: 5, child: _headerText('BÀI VIẾT')),
-                          Expanded(flex: 2, child: _headerText('CHUYÊN MỤC')),
+                          Expanded(flex: 5, child: _headerText('Bài viết')),
+                          Expanded(flex: 2, child: _headerText('Chuyên mục')),
                           Expanded(
                             flex: 2,
-                            child: _headerText('LƯỢT ĐỌC & NGÀY'),
+                            child: _headerText('Lượt đọc và ngày'),
                           ),
-                          Expanded(flex: 2, child: _headerText('TRẠNG THÁI')),
+                          Expanded(flex: 2, child: _headerText('Trạng thái')),
                           const SizedBox(width: 48),
                         ],
                       ),

@@ -17,58 +17,62 @@ class SearchableSelectField<T> extends StatelessWidget {
   final T? initialValue;
   final InputDecoration decoration;
   final List<DropdownMenuItem<T>> items;
-  final ValueChanged<T?> onChanged;
+  final ValueChanged<T?>? onChanged;
   final FormFieldValidator<T>? validator;
   final bool enabled;
 
   @override
-  Widget build(BuildContext context) => FormField<T>(
-    initialValue: initialValue,
-    enabled: enabled,
-    validator: validator,
-    builder: (field) {
-      final selected = items.where((item) => item.value == field.value);
-      return InkWell(
-        borderRadius: BorderRadius.circular(9),
-        onTap: !enabled
-            ? null
-            : () async {
-                final value = await showDialog<T>(
-                  context: context,
-                  barrierColor: Colors.black.withValues(alpha: 0.24),
-                  builder: (_) => _OptionsDialog<T>(
-                    items: items,
-                    selectedValue: field.value,
-                    title:
-                        (decoration.labelText ??
-                                decoration.hintText ??
-                                'Chọn mục')
-                            .replaceAll('*', '')
-                            .trim(),
-                  ),
-                );
-                if (value == null || !field.mounted) return;
-                field.didChange(value);
-                onChanged(value);
-              },
-        child: InputDecorator(
-          isEmpty: selected.isEmpty,
-          decoration: decoration.copyWith(
-            enabled: enabled,
-            errorText: decoration.errorText ?? field.errorText,
-            suffixIcon: const Icon(Icons.expand_more),
-          ),
-          child: selected.isEmpty
+  Widget build(BuildContext context) {
+    final select = onChanged;
+    final isEnabled = enabled && select != null && items.isNotEmpty;
+    return FormField<T>(
+      initialValue: initialValue,
+      enabled: isEnabled,
+      validator: validator,
+      builder: (field) {
+        final selected = items.where((item) => item.value == field.value);
+        return InkWell(
+          borderRadius: BorderRadius.circular(9),
+          onTap: !isEnabled
               ? null
-              : DefaultTextStyle.merge(
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  child: selected.first.child,
-                ),
-        ),
-      );
-    },
-  );
+              : () async {
+                  final choice = await showDialog<DropdownMenuItem<T>>(
+                    context: context,
+                    barrierColor: Colors.black.withValues(alpha: 0.24),
+                    builder: (_) => _OptionsDialog<T>(
+                      items: items,
+                      selectedValue: field.value,
+                      title:
+                          (decoration.labelText ??
+                                  decoration.hintText ??
+                                  'Chọn mục')
+                              .replaceAll('*', '')
+                              .trim(),
+                    ),
+                  );
+                  if (choice == null || !field.mounted) return;
+                  field.didChange(choice.value);
+                  select(choice.value);
+                },
+          child: InputDecorator(
+            isEmpty: selected.isEmpty,
+            decoration: decoration.copyWith(
+              enabled: isEnabled,
+              errorText: decoration.errorText ?? field.errorText,
+              suffixIcon: const Icon(Icons.expand_more),
+            ),
+            child: selected.isEmpty
+                ? null
+                : DefaultTextStyle.merge(
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    child: selected.first.child,
+                  ),
+          ),
+        );
+      },
+    );
+  }
 }
 
 class _OptionsDialog<T> extends StatefulWidget {
@@ -271,7 +275,7 @@ class _OptionsDialogState<T> extends State<_OptionsDialog<T>> {
                                     )
                                   : null,
                               onTap: item.enabled
-                                  ? () => Navigator.of(context).pop(item.value)
+                                  ? () => Navigator.of(context).pop(item)
                                   : null,
                             ),
                           );

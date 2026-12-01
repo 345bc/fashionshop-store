@@ -19,11 +19,13 @@ class NewProductSpotlightTest {
         c.setStartsAt(now.minusSeconds(60));c.setEndsAt(now.plusSeconds(3600));
         var p=new Product();p.setId(id);c.getProducts().add(p);return c;
     }
+
     @Test void legacyNewProgramNeverAppearsAsManagedCampaign() {
         var c=campaign(1);c.setTargetMode("NEW_PRODUCTS");
         when(promotions.effective(now)).thenReturn(List.of(c));
         assertTrue(service.list().isEmpty());verifyNoInteractions(products);
     }
+
     @Test void everySelectedProgramHasItsOwnProducts() {
         var card=new ProductCardResponse(7L,"Product","product",BigDecimal.TEN,null,null,"https://cloud.example/p.jpg",List.of(),null,null,0L);
         when(promotions.effective(now)).thenReturn(List.of(campaign(1),campaign(2)));
@@ -32,11 +34,13 @@ class NewProductSpotlightTest {
         verify(products).listSelectedCampaignProducts(eq(List.of(1L)),any());
         verify(products).listSelectedCampaignProducts(eq(List.of(2L)),any());
     }
+
     @Test void selectedCampaignWithoutVisibleProductsIsOmitted() {
         when(promotions.effective(now)).thenReturn(List.of(campaign(1)));
         when(products.listSelectedCampaignProducts(anyList(),any())).thenReturn(Page.empty());
         assertTrue(service.list().isEmpty());
     }
+
     @Test void disabledHiddenExpiredFutureMissingCoverNeverExposeSelectedProgram() {
         var disabled=campaign(1);disabled.setActive(false);
         var hidden=campaign(2);hidden.setDisplay(false);

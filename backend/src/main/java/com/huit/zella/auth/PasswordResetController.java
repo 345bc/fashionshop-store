@@ -3,14 +3,20 @@ package com.huit.zella.auth;
 import com.huit.zella.common.api.ApiResponse;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.*;
+import lombok.AccessLevel;
+import lombok.experimental.FieldDefaults;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
 
+@FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
 @RestController @RequestMapping("/api/v1/auth") @RequiredArgsConstructor
 public class PasswordResetController {
-    private final PasswordResetService service;
-    private final java.util.Map<String, Window> requests = new java.util.HashMap<>();
-    private record Window(long start, int count) {}
+    PasswordResetService service;
+    java.util.Map<String, Window> requests = new java.util.HashMap<>();
+    private record Window(
+            long start,
+            int count
+    ) {}
 
     // Bound memory and limit requests from one connection address; never trust raw forwarded headers.
     private synchronized void limit(String address) {
@@ -24,20 +30,32 @@ public class PasswordResetController {
     }
 
     @PostMapping("/forgot-password")
-    public ApiResponse<Void> forgot(@Valid @RequestBody ForgotRequest request, jakarta.servlet.http.HttpServletRequest servletRequest) {
+    public ApiResponse<Void> forgot(@Valid @RequestBody PasswordForgotRequest request, jakarta.servlet.http.HttpServletRequest servletRequest) {
         limit(servletRequest.getRemoteAddr());
         service.request(request.email());
         return ApiResponse.success(null, "Vui lòng kiểm tra email đã đăng ký.");
     }
 
     @PostMapping("/reset-password")
-    public ApiResponse<Void> reset(@Valid @RequestBody ResetRequest request, jakarta.servlet.http.HttpServletRequest servletRequest) {
+    public ApiResponse<Void> reset(@Valid @RequestBody PasswordResetRequest request, jakarta.servlet.http.HttpServletRequest servletRequest) {
         limit(servletRequest.getRemoteAddr());
         service.reset(request.token(), request.password());
         return ApiResponse.success(null, "Đã đổi mật khẩu. Vui lòng đăng nhập lại.");
     }
 
-    public record ForgotRequest(@NotBlank @Email @Size(max = 100) String email) {}
-    public record ResetRequest(@NotBlank @Pattern(regexp = "[A-Za-z0-9_-]{43}") String token,
-            @NotBlank @Size(min = 8, max = 72) String password) {}
+    public record PasswordForgotRequest(
+            @NotBlank(message = "Email không được để trống")
+            @Email(message = "Email không đúng định dạng")
+            @Size(max = 100, message = "Email không được vượt quá {max} ký tự")
+            String email
+    ) {}
+    public record PasswordResetRequest(
+            @NotBlank(message = "Mã xác thực không được để trống")
+            @Pattern(regexp = "[A-Za-z0-9_-]{43}", message = "Mã xác thực không đúng định dạng")
+            String token,
+
+            @NotBlank(message = "Mật khẩu không được để trống")
+            @Size(min = 8, max = 72, message = "Mật khẩu phải có từ {min} đến {max} ký tự")
+            String password
+    ) {}
 }

@@ -1,5 +1,7 @@
 package com.huit.zella.sizeguide;
 
+import lombok.AccessLevel;
+import lombok.experimental.FieldDefaults;
 import com.huit.zella.productimage.ProductImageFileStorage;
 import org.junit.jupiter.api.Test;
 import org.springframework.mock.web.MockMultipartFile;
@@ -7,10 +9,11 @@ import org.springframework.mock.web.MockMultipartFile;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.Mockito.*;
 
+@FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
 class SizeGuideImageUploadServiceTest {
-    private final SizeGuideService guides = mock(SizeGuideService.class);
-    private final ProductImageFileStorage storage = mock(ProductImageFileStorage.class);
-    private final SizeGuideImageUploadService service = new SizeGuideImageUploadService(guides, storage);
+    SizeGuideService guides = mock(SizeGuideService.class);
+    ProductImageFileStorage storage = mock(ProductImageFileStorage.class);
+    SizeGuideImageUploadService service = new SizeGuideImageUploadService(guides, storage);
 
     @Test
     void uploadsImageAndLinksItToGuide() {

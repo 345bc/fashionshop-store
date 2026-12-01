@@ -171,7 +171,7 @@ class _AttributeManagementScreenState extends State<AttributeManagementScreen> {
                       : 'Tìm theo kích cỡ hoặc mô tả',
                   onSearchChanged: _provider.search,
                 ),
-                const SizedBox(height: 24),
+                const SizedBox(height: 12),
                 Container(
                   decoration: BoxDecoration(
                     color: Colors.white,
@@ -207,10 +207,11 @@ class _AttributeManagementScreenState extends State<AttributeManagementScreen> {
                       }
                       return Column(
                         children: [
-                          Padding(
+                          Container(
+                            color: AppTheme.surface,
                             padding: const EdgeInsets.symmetric(
                               horizontal: 24,
-                              vertical: 16,
+                              vertical: 12,
                             ),
                             child: Row(
                               children: [
@@ -228,7 +229,7 @@ class _AttributeManagementScreenState extends State<AttributeManagementScreen> {
                                   const SizedBox(
                                     width: 100,
                                     child: Text(
-                                      'TRẠNG THÁI',
+                                      'Trạng thái',
                                       style: TextStyle(
                                         fontSize: 12,
                                         color: AppTheme.textSecondary,

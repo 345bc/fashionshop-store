@@ -2,6 +2,8 @@ import 'package:material_symbols_icons/symbols.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../../../widgets/common/form_draft_guard.dart';
+
 import '../../../../theme/app_theme.dart';
 import '../../../../widgets/common/searchable_select_field.dart';
 import '../../../../widgets/common/searchable_multi_select_field.dart';
@@ -25,7 +27,8 @@ class GoodsReceiptFormScreen extends StatefulWidget {
   State<GoodsReceiptFormScreen> createState() => _GoodsReceiptFormScreenState();
 }
 
-class _GoodsReceiptFormScreenState extends State<GoodsReceiptFormScreen> {
+class _GoodsReceiptFormScreenState extends State<GoodsReceiptFormScreen>
+    with FormDraftGuard<GoodsReceiptFormScreen> {
   final _form = GlobalKey<FormState>();
   final _note = TextEditingController();
   final List<_DraftLine> _lines = [];
@@ -39,6 +42,19 @@ class _GoodsReceiptFormScreenState extends State<GoodsReceiptFormScreen> {
   int? _supplierId;
   Object? _selectedProduct;
   bool _saving = false;
+  @override
+  List<Object?> get draftValues => [
+    _note.text,
+    _supplierId,
+    for (final line in _lines) (line.id, line.quantity.text, line.cost.text),
+  ];
+
+  @override
+  bool get draftBusy => _saving;
+
+  @override
+  void leaveDraft() => widget.onClose();
+
   @override
   void initState() {
     super.initState();
@@ -54,6 +70,7 @@ class _GoodsReceiptFormScreenState extends State<GoodsReceiptFormScreen> {
       );
     }
     _options = context.read<PurchasesProvider>().options();
+    captureDraft();
   }
 
   @override
@@ -106,7 +123,7 @@ class _GoodsReceiptFormScreenState extends State<GoodsReceiptFormScreen> {
         backgroundColor: const Color(0xFFF8F9FC),
         leading: IconButton(
           tooltip: 'Quay lại',
-          onPressed: _saving ? null : widget.onClose,
+          onPressed: _saving ? null : requestClose,
           icon: const Icon(Symbols.arrow_back, size: 20),
         ),
         title: Text(
@@ -246,7 +263,7 @@ class _GoodsReceiptFormScreenState extends State<GoodsReceiptFormScreen> {
                         runSpacing: 8,
                         children: [
                           OutlinedButton(
-                            onPressed: _saving ? null : widget.onClose,
+                            onPressed: _saving ? null : requestClose,
                             child: const Text('Hủy'),
                           ),
                           FilledButton(

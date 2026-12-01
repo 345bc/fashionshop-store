@@ -1,5 +1,7 @@
 package com.huit.zella.productimage;
 
+import lombok.AccessLevel;
+import lombok.experimental.FieldDefaults;
 import com.huit.zella.common.exception.BusinessException;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
@@ -17,14 +19,15 @@ import java.util.Locale;
 import java.util.Set;
 import java.util.UUID;
 
+@FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
 @Component
 public class ProductImageFileStorage {
     private static final Set<String> MP4_BRANDS = Set.of(
             "isom", "iso2", "iso4", "iso5", "iso6", "mp41", "mp42", "avc1", "dash", "M4V ");
-    private final S3Client s3Client;
-    private final String bucket;
-    private final long maxBytes;
-    private final String publicUrl;
+    S3Client s3Client;
+    String bucket;
+    long maxBytes;
+    String publicUrl;
 
     public ProductImageFileStorage(
             S3Client s3Client,
@@ -49,9 +52,11 @@ public class ProductImageFileStorage {
     public StoredImage storeSizeGuide(MultipartFile file) {
         return store(file, "size-guide-images");
     }
+
     public StoredImage storePost(MultipartFile file) {
         return store(file, "post-images");
     }
+
     public StoredImage storeCampaign(MultipartFile file) {
         return store(file, "campaign-images", true);
     }
@@ -59,9 +64,11 @@ public class ProductImageFileStorage {
     public StoredImage storeCategory(MultipartFile file) {
         return store(file, "category-images");
     }
+
     public void deleteCategory(String fileName) {
         delete(fileName, "category-images");
     }
+
     public String categoryPublicUrlPrefix() {
         return publicUrl + "/category-images/";
     }
@@ -173,5 +180,8 @@ public class ProductImageFileStorage {
                 && MP4_BRANDS.contains(new String(header, 8, 4, StandardCharsets.US_ASCII));
     }
 
-    public record StoredImage(String fileName, String url) {}
+    public record StoredImage(
+            String fileName,
+            String url
+    ) {}
 }

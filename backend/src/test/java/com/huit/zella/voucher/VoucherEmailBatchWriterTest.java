@@ -1,5 +1,7 @@
 package com.huit.zella.voucher;
 
+import lombok.AccessLevel;
+import lombok.experimental.FieldDefaults;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.dao.DataAccessException;
@@ -13,14 +15,15 @@ import java.util.*;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
+@FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
 class VoucherEmailBatchWriterTest {
-    private final DataSource source = mock(DataSource.class);
-    private final Connection connection = mock(Connection.class);
-    private final PreparedStatement ledger = mock(PreparedStatement.class);
-    private final PreparedStatement outbox = mock(PreparedStatement.class);
-    private final VoucherEmailBatchWriter writer = new VoucherEmailBatchWriter(new JdbcTemplate(source));
-    private final Instant now = Instant.parse("2026-10-21T03:00:00Z");
-    private final List<VoucherEmailBatchWriter.Message> messages = List.of(
+    DataSource source = mock(DataSource.class);
+    Connection connection = mock(Connection.class);
+    PreparedStatement ledger = mock(PreparedStatement.class);
+    PreparedStatement outbox = mock(PreparedStatement.class);
+    VoucherEmailBatchWriter writer = new VoucherEmailBatchWriter(new JdbcTemplate(source));
+    Instant now = Instant.parse("2026-10-21T03:00:00Z");
+    List<VoucherEmailBatchWriter.Message> messages = List.of(
             new VoucherEmailBatchWriter.Message("a@gmail.com", "GOLD", "Ưu đãi", "Mã giảm giá", now, now.plusSeconds(900)),
             new VoucherEmailBatchWriter.Message("b@gmail.com", "SILVER", "Ưu đãi", "Mã giảm giá", now.plusSeconds(3), now.plusSeconds(900)));
 

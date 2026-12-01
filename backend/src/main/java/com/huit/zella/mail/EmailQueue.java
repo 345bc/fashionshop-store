@@ -1,15 +1,18 @@
 package com.huit.zella.mail;
 
+import lombok.AccessLevel;
+import lombok.experimental.FieldDefaults;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
 
+@FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
 @Service
 public class EmailQueue {
-    private final EmailOutboxRepository repository;
-    private final boolean enabled;
+    EmailOutboxRepository repository;
+    boolean enabled;
 
     public EmailQueue(EmailOutboxRepository repository, @Value("${app.mail.enabled:false}") boolean enabled) {
         this.repository = repository;

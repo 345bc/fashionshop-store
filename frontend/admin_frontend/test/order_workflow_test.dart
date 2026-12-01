@@ -1,3 +1,4 @@
+import 'package:zella_admin_flutter/widgets/common/searchable_select_field.dart';
 import 'package:zella_admin_flutter/features/auth/presentation/provider/auth_provider.dart';
 
 import 'support/fake_auth.dart';
@@ -310,7 +311,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(provider.requestedPage, 1);
     expect(find.text('ORD-RETURN-11'), findsOneWidget);
-    await tester.tap(find.byType(DropdownButtonFormField<String>));
+    await tester.tap(find.byType(SearchableSelectField<String>));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Chờ duyệt').last);
     await tester.pumpAndSettle();
@@ -378,7 +379,7 @@ void main() {
       'histories': <Map<String, dynamic>>[],
     });
     await openDialog(tester, provider, ReceiveReturnDialog(document: document));
-    await tester.tap(find.byType(DropdownButtonFormField<String>));
+    await tester.tap(find.byType(SearchableSelectField<String>));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Hỏng, không nhập tồn bán').last);
     await tester.pumpAndSettle();

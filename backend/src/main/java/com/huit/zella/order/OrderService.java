@@ -10,6 +10,8 @@ import com.huit.zella.common.exception.BusinessException;
 import com.huit.zella.inventory.InventoryService;
 import com.huit.zella.orderreturn.ReturnRepository;
 import com.huit.zella.productvariant.ProductVariant;
+import lombok.AccessLevel;
+import lombok.experimental.FieldDefaults;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -23,19 +25,20 @@ import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 
+@FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
 @Service
 @RequiredArgsConstructor
 public class OrderService {
-    private final OrderRepository orderRepository;
-    private final UserRepository userRepository;
-    private final InventoryService inventoryService;
-    private final ReturnRepository returnRepository;
-    private final Clock orderClock;
-    private final com.huit.zella.promotion.PromotionPricingService promotionPricing;
-    private final CartService cartService;
-    private final com.huit.zella.loyalty.LoyaltyService loyalty;
-    private final com.huit.zella.voucher.VoucherService voucherService;
-    private final com.huit.zella.mail.OrderEmails orderEmails;
+    OrderRepository orderRepository;
+    UserRepository userRepository;
+    InventoryService inventoryService;
+    ReturnRepository returnRepository;
+    Clock orderClock;
+    com.huit.zella.promotion.PromotionPricingService promotionPricing;
+    CartService cartService;
+    com.huit.zella.loyalty.LoyaltyService loyalty;
+    com.huit.zella.voucher.VoucherService voucherService;
+    com.huit.zella.mail.OrderEmails orderEmails;
     private static final BigDecimal MAX_AMOUNT = new BigDecimal("9999999999999999.99");
 
     private OrderStatus parseListStatus(String value) {
@@ -59,11 +62,11 @@ public class OrderService {
     }
 
     @Transactional
-    public OrderResponse create(CreateOrderRequest request, Long actorId) {
+    public OrderResponse create(OrderRequest request, Long actorId) {
         return createInternal(request, actorId, true);
     }
 
-    private OrderResponse createInternal(CreateOrderRequest request, Long actorId, boolean notify) {
+    private OrderResponse createInternal(OrderRequest request, Long actorId, boolean notify) {
         if (!"ONLINE".equals(request.paymentMethod()))
             throw error("ONLINE_PAYMENT_ONLY", "Chỉ hỗ trợ thanh toán online");
         User customer = request.customerUserId() == null ? null : userRepository.findById(request.customerUserId())
@@ -85,7 +88,7 @@ public class OrderService {
         order.setUpdatedAt(order.getCreatedAt());
         order.setPaymentExpiresAt(order.getCreatedAt().plusMinutes(5));
         Map<Long, Integer> quantities = new TreeMap<>();
-        for (CreateOrderRequest.Item line : request.items()) {
+        for (OrderRequest.Item line : request.items()) {
             long quantity = (long) quantities.getOrDefault(line.variantId(), 0) + line.quantity();
             if (quantity > Integer.MAX_VALUE) throw error("QUANTITY_OVERFLOW", "Số lượng vượt giới hạn");
             quantities.put(line.variantId(), (int) quantity);
@@ -122,7 +125,7 @@ public class OrderService {
     }
 
     @Transactional
-    public CheckoutOrderResponse createCheckout(CreateCheckoutOrderRequest request, Long actorId) {
+    public CheckoutOrderResponse createCheckout(CheckoutOrderRequest request, Long actorId) {
         // Consistent lock order: user/cart first, then inventory variants.
         cartService.prepareCheckout(actorId);
         if (request.checkoutKey() != null) {
@@ -136,10 +139,10 @@ public class OrderService {
         }
         // Customer identity comes from authentication, never from a user id in the public request.
         BigDecimal fee = BigDecimal.ZERO;
-        OrderResponse created = createInternal(new CreateOrderRequest(actorId, request.recipientName(), request.recipientPhone(),
+        OrderResponse created = createInternal(new OrderRequest(actorId, request.recipientName(), request.recipientPhone(),
             request.address(), request.note(), fee, "ONLINE", request.items()), actorId, false);
         Order order = orderRepository.findById(created.id()).orElseThrow();
-        voucherService.prepare(order,actorId,request.shippingMethod());
+        voucherService.applyShippingAndMembershipPricing(order,actorId,request.shippingMethod());
         voucherService.apply(order,actorId,request.voucherCode());
         if (request.recipientEmail() != null && !request.recipientEmail().isBlank())
             order.setRecipientEmail(request.recipientEmail().trim());
@@ -323,7 +326,8 @@ public class OrderService {
             order.getItems().stream().map(this::orderItemResponse).toList(),
             order.getHistories().stream().map(h -> new OrderResponse.History(h.getOldStatus(), h.getNewStatus(),
                 h.getNote(), h.getCreatedBy() == null ? "Hệ thống" : h.getCreatedBy().getUserName(), h.getCreatedAt().atOffset(ZoneOffset.UTC))).toList(),
-            order.getPaymentExpiresAt() == null ? null : order.getPaymentExpiresAt().atOffset(ZoneOffset.UTC));
+            order.getPaymentExpiresAt() == null ? null : order.getPaymentExpiresAt().atOffset(ZoneOffset.UTC),
+            voucherService.snapshot(order));
     }
 
     private OrderResponse.Item orderItemResponse(OrderItem item) {

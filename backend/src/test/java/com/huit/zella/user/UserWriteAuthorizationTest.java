@@ -17,6 +17,7 @@ class UserWriteAuthorizationTest {
     @EnableMethodSecurity
     static class Config {
         @Bean UserService users() { return mock(UserService.class); }
+
         @Bean UserController controller(UserService users) { return new UserController(users); }
     }
 
@@ -37,6 +38,6 @@ class UserWriteAuthorizationTest {
 
     private void authenticate(String role) {
         SecurityContextHolder.getContext().setAuthentication(UsernamePasswordAuthenticationToken.authenticated(
-                "test", null, List.of(new SimpleGrantedAuthority("ROLE_" + role))));
+                "test", null, ("ADMIN".equals(role) ? List.of(new SimpleGrantedAuthority("USER_CREATE"), new SimpleGrantedAuthority("USER_EDIT"), new SimpleGrantedAuthority("USER_DELETE")) : List.of())));
     }
 }

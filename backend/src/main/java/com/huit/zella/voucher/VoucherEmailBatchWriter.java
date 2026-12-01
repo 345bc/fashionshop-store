@@ -1,5 +1,7 @@
 package com.huit.zella.voucher;
 
+import lombok.AccessLevel;
+import lombok.experimental.FieldDefaults;
 import lombok.RequiredArgsConstructor;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Component;
@@ -9,10 +11,18 @@ import java.sql.Timestamp;
 import java.time.Instant;
 import java.util.*;
 
+@FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
 @Component @RequiredArgsConstructor
 public class VoucherEmailBatchWriter {
-    private final JdbcTemplate jdbc;
-    public record Message(String email, String tier, String subject, String body, Instant scheduledAt, Instant expiresAt) {}
+    JdbcTemplate jdbc;
+    public record Message(
+            String email,
+            String tier,
+            String subject,
+            String body,
+            Instant scheduledAt,
+            Instant expiresAt
+    ) {}
 
     // JPA's SQL Server IDENTITY inserts execute one by one. JDBC batches avoid that round trip per customer.
     // Both tables participate in the caller's transaction on the same DataSource.

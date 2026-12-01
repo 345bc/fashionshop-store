@@ -7,18 +7,22 @@ import com.huit.zella.common.api.PageResponse;
 import com.huit.zella.auth.CurrentUser;
 import com.huit.zella.common.api.ApiResponse;
 import jakarta.validation.Valid;
+import lombok.AccessLevel;
+import lombok.experimental.FieldDefaults;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
+@FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
 @RestController
 @RequestMapping("/api/v1/inventory")
 @RequiredArgsConstructor
-@PreAuthorize("hasAnyRole('ADMIN','WAREHOUSE')")
-public class InventoryController {
-    private final InventoryService service;
 
+public class InventoryController {
+    InventoryService service;
+
+    @PreAuthorize("hasAuthority('INVENTORY_VIEW')")
     @GetMapping
     public ApiResponse<PageResponse<InventoryResponse>> list(
             @RequestParam(required = false) String q,
@@ -34,11 +38,13 @@ public class InventoryController {
         )));
     }
 
+    @PreAuthorize("hasAuthority('INVENTORY_STOCK_ALERTS')")
     @GetMapping("/stock-alerts")
     public ApiResponse<InventoryStockAlerts> stockAlerts() {
         return ApiResponse.success(service.stockAlerts());
     }
 
+    @PreAuthorize("hasAuthority('INVENTORY_MOVEMENTS')")
     @GetMapping("/movements")
     public ApiResponse<PageResponse<InventoryMovementResponse>> history(
             @RequestParam Long variantId,
@@ -52,8 +58,9 @@ public class InventoryController {
         )));
     }
 
+    @PreAuthorize("hasAuthority('INVENTORY_ADJUST')")
     @PostMapping("/adjustments")
-    public ApiResponse<String> adjust(@Valid @RequestBody CreateInventoryAdjustmentRequest request,
+    public ApiResponse<String> adjust(@Valid @RequestBody InventoryAdjustmentRequest request,
                                       @AuthenticationPrincipal CurrentUser actor) {
         return ApiResponse.success(service.adjust(request, actor.id()));
     }

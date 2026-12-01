@@ -13,13 +13,13 @@ import '../../../../widgets/common/zella_checkbox.dart';
 import '../../../../widgets/common/zella_toast.dart';
 import '../../../../theme/app_theme.dart';
 import '../../../../core/security/role_access.dart';
-import '../../../../widgets/common/filter_dropdown.dart';
 import '../../../auth/presentation/provider/auth_provider.dart';
+import '../../../../widgets/common/filter_dropdown.dart';
 
 import '../../data/models/user_response_model.dart';
 import '../providers/users_provider.dart';
 import '../dialogs/user_edit_dialog.dart';
-import '../dialogs/role_create_dialog.dart';
+import '../dialogs/roles_dialog.dart';
 
 class UsersScreen extends StatefulWidget {
   const UsersScreen({super.key});
@@ -45,125 +45,160 @@ class _UsersScreenState extends State<UsersScreen> {
     return Scaffold(
       backgroundColor: Colors.transparent,
       body: Stack(
+        fit: StackFit.expand,
         children: [
-          SingleChildScrollView(
-            padding: const EdgeInsets.all(32.0),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                FeatureHeader(
-                  title: 'Tài khoản hệ thống',
-                  subtitle: 'Quản lý tài khoản và phân quyền truy cập',
-                  secondaryAction: OutlinedButton.icon(
-                    icon: const Icon(Symbols.add, size: 18),
-                    label: const Text('Thêm role'),
-                    onPressed: () async {
-                      final created = await showDialog<bool>(
+          Positioned.fill(
+            bottom: selectedIds.isEmpty ? 0 : 60,
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.all(32.0),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  FeatureHeader(
+                    title: 'Tài khoản hệ thống',
+                    subtitle: 'Quản lý tài khoản và phân quyền truy cập',
+                    secondaryAction: OutlinedButton.icon(
+                      icon: const Icon(Symbols.security, size: 18),
+                      label: const Text('Vai trò và quyền'),
+                      onPressed: () => showDialog<void>(
                         context: context,
-                        builder: (_) => const RoleCreateDialog(),
-                      );
-                      if (created == true && context.mounted) {
-                        ZellaToast.show(
-                          context,
-                          message: 'Đã thêm role',
-                          type: ToastType.success,
-                        );
-                      }
-                    },
-                  ),
-                  actionLabel: 'Tạo tài khoản',
-                  actionIcon: Symbols.add,
-                  onExportPressed: () {},
-                  onActionPressed: () {
-                    showDialog(
-                      context: context,
-                      builder: (_) => const UserEditDialog(),
-                    );
-                  },
-                ),
-                const SizedBox(height: 32),
-                FeatureToolbar(
-                  searchHint: 'Tìm kiếm theo tên tài khoản',
-                  onSearchChanged: (query) {
-                    context.read<UsersProvider>().loadItems(
-                      query: query,
-                      page: 0,
-                    );
-                  },
-                  initialSearchText: context.read<UsersProvider>().currentQuery,
-                  filterWidget: Consumer<UsersProvider>(
-                    builder: (context, provider, _) {
-                      final roles = <String>{
-                        ...RoleAccess.labels.keys,
-                        ...provider.items.expand((user) => user.roles),
-                      };
-                      return Wrap(
-                        spacing: 10,
-                        runSpacing: 10,
-                        children: [
-                          FilterDropdown<String>(
-                            label: 'Vai trò',
-                            searchHint: 'Tìm vai trò',
-                            value: provider.currentRole ?? 'ALL',
-                            defaultValue: 'ALL',
-                            options: roles
-                                .map(
-                                  (role) => FilterOption(
-                                    value: role,
-                                    label: RoleAccess.labels[role] ?? role,
-                                  ),
-                                )
-                                .toList(),
-                            onChanged: (role) {
-                              setState(() => selectedIds.clear());
-                              provider.loadItems(role: role);
-                            },
-                          ),
-                          FilterDropdown<String>(
-                            label: 'Trạng thái',
-                            value: provider.currentStatus,
-                            defaultValue: 'ALL',
-                            options: const [
-                              FilterOption(
-                                value: 'ACTIVE',
-                                label: 'Hoạt động',
-                                icon: Symbols.check_circle,
-                                iconColor: AppTheme.success,
-                              ),
-                              FilterOption(
-                                value: 'LOCKED',
-                                label: 'Đã khóa',
-                                icon: Symbols.lock,
-                                iconColor: AppTheme.danger,
-                              ),
-                            ],
-                            onChanged: (status) {
-                              setState(() => selectedIds.clear());
-                              provider.loadItems(status: status);
-                            },
-                          ),
-                        ],
-                      );
-                    },
-                  ),
-                ),
-                const SizedBox(height: 24),
-                Container(
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: const Color(0xFFF0F0F0)),
-                    boxShadow: [
-                      BoxShadow(
-                        color: Colors.black.withAlpha(5),
-                        blurRadius: 10,
-                        offset: const Offset(0, 4),
+                        builder: (_) => const RolesDialog(),
                       ),
-                    ],
+                    ),
+                    actionLabel: 'Tạo tài khoản',
+                    actionIcon: Symbols.add,
+                    onExportPressed: () {},
+                    onActionPressed: () {
+                      showDialog(
+                        context: context,
+                        builder: (_) => const UserEditDialog(),
+                      );
+                    },
                   ),
-                  child: Column(children: [_buildTable()]),
-                ),
-              ],
+                  const SizedBox(height: 24),
+                  FeatureToolbar(
+                    searchHint: 'Tìm kiếm theo tên tài khoản',
+                    onSearchChanged: (query) {
+                      context.read<UsersProvider>().loadItems(
+                        query: query,
+                        page: 0,
+                      );
+                    },
+                    initialSearchText: context
+                        .read<UsersProvider>()
+                        .currentQuery,
+                    filterWidget: Consumer<UsersProvider>(
+                      builder: (context, provider, _) {
+                        final roles = <String>{
+                          ...RoleAccess.labels.keys,
+                          ...provider.items.expand((user) => user.roles),
+                        };
+                        return Wrap(
+                          spacing: 10,
+                          runSpacing: 10,
+                          children: [
+                            FilterDropdown<String>(
+                              label: 'Vai trò',
+                              searchHint: 'Tìm vai trò',
+                              value: provider.currentRole ?? 'ALL',
+                              defaultValue: 'ALL',
+                              options: roles
+                                  .map(
+                                    (role) => FilterOption(
+                                      value: role,
+                                      label: RoleAccess.labels[role] ?? role,
+                                    ),
+                                  )
+                                  .toList(),
+                              onChanged: (role) {
+                                setState(() => selectedIds.clear());
+                                provider.loadItems(role: role);
+                              },
+                            ),
+                            FilterDropdown<String>(
+                              label: 'Trạng thái',
+                              value: provider.currentStatus,
+                              defaultValue: 'ALL',
+                              options: const [
+                                FilterOption(
+                                  value: 'ACTIVE',
+                                  label: 'Hoạt động',
+                                  icon: Symbols.check_circle,
+                                  iconColor: AppTheme.success,
+                                ),
+                                FilterOption(
+                                  value: 'LOCKED',
+                                  label: 'Đã khóa',
+                                  icon: Symbols.lock,
+                                  iconColor: AppTheme.danger,
+                                ),
+                              ],
+                              onChanged: (status) {
+                                setState(() => selectedIds.clear());
+                                provider.loadItems(status: status);
+                              },
+                            ),
+                          ],
+                        );
+                      },
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  Container(
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(color: const Color(0xFFF0F0F0)),
+                      boxShadow: [
+                        BoxShadow(
+                          color: Colors.black.withAlpha(5),
+                          blurRadius: 10,
+                          offset: const Offset(0, 4),
+                        ),
+                      ],
+                    ),
+                    child: Column(
+                      children: [
+                        if (_bulkBusy) const LinearProgressIndicator(),
+                        if (_bulkError case final error?)
+                          Semantics(
+                            liveRegion: true,
+                            child: Container(
+                              margin: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 12,
+                                vertical: 10,
+                              ),
+                              decoration: BoxDecoration(
+                                color: const Color(0xFFFFF7E6),
+                                borderRadius: BorderRadius.circular(8),
+                              ),
+                              child: Row(
+                                children: [
+                                  const Icon(
+                                    Symbols.info,
+                                    size: 18,
+                                    color: Color(0xFF92400E),
+                                  ),
+                                  const SizedBox(width: 8),
+                                  Expanded(
+                                    child: Text(
+                                      error,
+                                      style: const TextStyle(
+                                        color: Color(0xFF78350F),
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        _buildTable(),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
           BulkActionBar(
@@ -174,40 +209,12 @@ class _UsersScreenState extends State<UsersScreen> {
               BulkActionButton(
                 icon: Symbols.lock,
                 tooltip: 'Khóa',
-                onPressed: () async {
-                  final ids = selectedIds.toList();
-                  await context.read<UsersProvider>().toggleActiveBulk(
-                    ids,
-                    false,
-                  );
-                  if (context.mounted) {
-                    ZellaToast.show(
-                      context,
-                      message: 'Đã khóa ${ids.length} tài khoản',
-                      type: ToastType.success,
-                    );
-                  }
-                  setState(() => selectedIds.clear());
-                },
+                onPressed: () => _toggleBulk(false),
               ),
               BulkActionButton(
                 icon: Symbols.lock_open,
                 tooltip: 'Mở khóa',
-                onPressed: () async {
-                  final ids = selectedIds.toList();
-                  await context.read<UsersProvider>().toggleActiveBulk(
-                    ids,
-                    true,
-                  );
-                  if (context.mounted) {
-                    ZellaToast.show(
-                      context,
-                      message: 'Đã mở khóa ${ids.length} tài khoản',
-                      type: ToastType.success,
-                    );
-                  }
-                  setState(() => selectedIds.clear());
-                },
+                onPressed: () => _toggleBulk(true),
               ),
             ],
           ),
@@ -216,9 +223,42 @@ class _UsersScreenState extends State<UsersScreen> {
     );
   }
 
+  bool _bulkBusy = false;
+  String? _bulkError;
+
+  Future<void> _toggleBulk(bool active) async {
+    if (_bulkBusy) return;
+    final ids = selectedIds.toList();
+    setState(() {
+      _bulkBusy = true;
+      _bulkError = null;
+    });
+    final failed = await context.read<UsersProvider>().toggleActiveBulk(
+      ids,
+      active,
+    );
+    if (!mounted) return;
+    final succeeded = ids.length - failed.length;
+    final action = active ? 'mở khóa' : 'khóa';
+    setState(() {
+      _bulkBusy = false;
+      selectedIds.removeAll(ids.where((id) => !failed.contains(id)));
+      if (failed.isNotEmpty) {
+        _bulkError =
+            'Đã $action $succeeded/${ids.length} tài khoản. '
+            '${failed.length} tài khoản chưa cập nhật vẫn được chọn để thử lại.';
+      }
+    });
+    if (failed.isEmpty) {
+      ZellaToast.show(
+        context,
+        message: 'Đã $action $succeeded tài khoản',
+        type: ToastType.success,
+      );
+    }
+  }
+
   Widget _buildTable() {
-    final canManageSuperadmins =
-        context.watch<AuthProvider?>()?.hasRole('SUPERADMIN') ?? false;
     return Consumer<UsersProvider>(
       builder: (context, provider, child) {
         if (provider.isLoading && provider.items.isEmpty) {
@@ -228,27 +268,34 @@ class _UsersScreenState extends State<UsersScreen> {
           );
         }
 
-        if (provider.error != null && provider.items.isEmpty) {
-          final errorMsg = provider.error!.replaceAll('Exception: ', '');
+        if (provider.error case final error?) {
           return Padding(
-            padding: const EdgeInsets.all(48.0),
-            child: Center(
-              child: Text(
-                'Lỗi: $errorMsg',
-                style: const TextStyle(color: AppTheme.error),
-              ),
+            padding: const EdgeInsets.all(24),
+            child: Column(
+              children: [
+                Text(
+                  error.replaceFirst('Exception: ', ''),
+                  style: const TextStyle(color: AppTheme.error),
+                ),
+                TextButton(
+                  onPressed: provider.retry,
+                  child: const Text('Thử lại'),
+                ),
+              ],
             ),
           );
         }
 
         final users = provider.items;
-        final editableIds = users
-            .where(
-              (user) =>
-                  canManageSuperadmins || !user.roles.contains('SUPERADMIN'),
-            )
-            .map((user) => user.id)
-            .toSet();
+        final canEdit =
+            context.watch<AuthProvider?>()?.hasPermission(
+              'USER_EDIT',
+              legacy: true,
+            ) ??
+            true;
+        final editableIds = canEdit
+            ? users.map((user) => user.id).toSet()
+            : <int>{};
 
         return Container(
           decoration: const BoxDecoration(
@@ -264,9 +311,10 @@ class _UsersScreenState extends State<UsersScreen> {
               Container(
                 padding: const EdgeInsets.symmetric(
                   horizontal: 24,
-                  vertical: 16,
+                  vertical: 12,
                 ),
                 decoration: const BoxDecoration(
+                  color: AppTheme.surface,
                   border: Border(
                     bottom: BorderSide(color: AppTheme.borderLight),
                   ),

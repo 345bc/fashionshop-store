@@ -6,6 +6,7 @@ import java.time.LocalDateTime;
 import java.util.*;
 
 import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.*;
 import org.springframework.data.repository.query.Param;
 
@@ -31,5 +32,10 @@ public interface VoucherRepository extends JpaRepository<Voucher, Long> {
     @Query("select v from Voucher v where v.redeemable=true and v.active=true and v.owner is null and v.startDate<=:now and v.endDate>:now and (v.usageLimit is null or v.usedCount<v.usageLimit)")
     List<Voucher> rewards(@Param("now") LocalDateTime now);
 
-    Page<Voucher> findByOwnerUserId(Long userId, org.springframework.data.domain.Pageable pageable);
+    @Query("""
+            select v from Voucher v
+            where v.owner.user.id = :userId
+              and (v.usageLimit is null or v.usedCount < v.usageLimit)
+            """)
+    Page<Voucher> findUnusedByOwnerUserId(@Param("userId") Long userId, Pageable pageable);
 }

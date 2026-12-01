@@ -24,15 +24,15 @@ public class SizeController {
         return ApiResponse.success(sizeService.list());
     }
 
-    @PreAuthorize("hasAnyRole('ADMIN')")
+    @PreAuthorize("hasAuthority('SIZE_CREATE')")
     @PostMapping
-    public ResponseEntity<ApiResponse<SizeResponse>> create(@Valid @RequestBody CreateSizeRequest request) {
+    public ResponseEntity<ApiResponse<SizeResponse>> create(@Valid @RequestBody SizeRequest request) {
         return ResponseEntity.status(HttpStatus.CREATED).body(ApiResponse.success(sizeService.create(request)));
     }
 
-    @PreAuthorize("hasAnyRole('ADMIN')")
+    @PreAuthorize("hasAuthority('SIZE_EDIT')")
     @PutMapping("/{id}")
-    public ApiResponse<SizeResponse> update(@PathVariable Integer id, @Valid @RequestBody CreateSizeRequest request) {
+    public ApiResponse<SizeResponse> update(@PathVariable Integer id, @Valid @RequestBody SizeRequest request) {
         return ApiResponse.success(sizeService.update(id, request));
     }
 

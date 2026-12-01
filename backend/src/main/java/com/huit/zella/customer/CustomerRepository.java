@@ -14,8 +14,11 @@ import java.util.Optional;
 public interface CustomerRepository extends JpaRepository<Customer, Long> {
     interface VoucherEmailRecipient {
         Long getId();
+
         String getFullName();
+
         String getEmail();
+
         String getMembershipTier();
     }
 
@@ -27,9 +30,11 @@ public interface CustomerRepository extends JpaRepository<Customer, Long> {
             """)
     org.springframework.data.domain.Slice<VoucherEmailRecipient> voucherEmailRecipients(
             @Param("tiers") java.util.Set<String> tiers, Pageable pageable);
+
     @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
     @Query("select c from Customer c where c.user.id=:id")
     Optional<Customer> lockByUserId(@Param("id") Long userId);
+
     Optional<Customer> findByUserId(Long userId);
 
     @Query("""

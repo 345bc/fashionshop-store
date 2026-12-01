@@ -13,8 +13,7 @@ import { money } from "@/cart/types";
 import Footer from "@/components/Footer";
 import Image from "next/image";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import errorStyles from "./ProductError.module.css";
+import ErrorPage from "@/components/ErrorPage";
 import ProductAccordion from "@/components/ProductAccordion";
 import ProductBoughtTogether from "@/components/ui/ProductBoughtTogether";
 import ProductSimilar from "@/components/ui/ProductSimilar";
@@ -68,7 +67,6 @@ interface Product {
 
 export default function ProductDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
-  const router = useRouter();
   const cart = useCart();
   const [quantity, setQuantity] = useState(1);
   const [adding, setAdding] = useState(false);
@@ -81,9 +79,11 @@ export default function ProductDetailPage({ params }: { params: Promise<{ id: st
   const [showSizeGuide, setShowSizeGuide] = useState(false);
   const [showCartPopup, setShowCartPopup] = useState(false);
   const [product, setProduct] = useState<Product | null>(null);
-  const [hasServerError, setHasServerError] = useState(false);
-  const [loadedId, setLoadedId] = useState<string | null>(null);
-  const loading = loadedId !== id;
+  const [errorStatus, setErrorStatus] = useState<number>();
+  const [attempt, setAttempt] = useState(0);
+  const requestKey = `${id}:${attempt}`;
+  const [loadedRequest, setLoadedRequest] = useState<string | null>(null);
+  const loading = loadedRequest !== requestKey;
   const thumbnailTrack = useRef<HTMLDivElement>(null);
   const zoomDialog = useRef<HTMLDialogElement>(null);
 
@@ -118,7 +118,7 @@ export default function ProductDetailPage({ params }: { params: Promise<{ id: st
 
   useEffect(() => {
     const controller = new AbortController();
-    getProductDetail(id, { signal: controller.signal })
+    getProductDetail(id, { signal: controller.signal, localErrorHandling: true })
       .then((res) => {
         if (controller.signal.aborted) return;
         const data = res.data;
@@ -127,18 +127,16 @@ export default function ProductDetailPage({ params }: { params: Promise<{ id: st
         setSelectedColorId(firstVariant?.colorId ?? null);
         setSelectedSizeId(firstVariant?.sizeId ?? null);
         setSelectedImageId(null);
-        setHasServerError(false);
-        setLoadedId(id);
+        setLoadedRequest(requestKey);
       })
       .catch((err) => {
         if (controller.signal.aborted) return;
-        console.error("Failed to fetch product:", err);
-        setHasServerError(err instanceof ApiClientError && err.status >= 500);
+        setErrorStatus(err instanceof ApiClientError ? err.status : undefined);
         setProduct(null);
-        setLoadedId(id);
+        setLoadedRequest(requestKey);
       });
     return () => controller.abort();
-  }, [id]);
+  }, [id, requestKey]);
 
   if (loading) {
     return (
@@ -151,29 +149,23 @@ export default function ProductDetailPage({ params }: { params: Promise<{ id: st
   }
 
   if (!product) {
+    const isMissing = errorStatus === 404;
+    const needsSignIn = errorStatus === 401;
+    const isForbidden = errorStatus === 403;
+    const title = isMissing ? "Không tìm thấy sản phẩm"
+      : needsSignIn ? "Vui lòng đăng nhập"
+      : isForbidden ? "Bạn không có quyền xem sản phẩm này"
+      : "Không thể tải thông tin sản phẩm";
+    const description = isMissing ? "Sản phẩm không tồn tại hoặc đã ngừng kinh doanh."
+      : needsSignIn ? "Phiên đăng nhập đã hết hạn."
+      : isForbidden ? "Tài khoản hiện tại không được cấp quyền truy cập."
+      : "Vui lòng thử lại sau.";
     return (
-      <main className={errorStyles.page} aria-labelledby="product-error-title">
-        <div className={errorStyles.content}>
-          <p className={errorStyles.code}>{hasServerError ? "500" : "404"}</p>
-          <h1 id="product-error-title" className={errorStyles.title}>
-            {hasServerError ? "Đã xảy ra lỗi" : "Không tìm thấy sản phẩm"}
-          </h1>
-          <p className={errorStyles.description}>
-            {hasServerError
-              ? "Hiện chưa thể tải thông tin sản phẩm. Vui lòng thử lại sau."
-              : "Sản phẩm không tồn tại hoặc đã ngừng kinh doanh."}
-          </p>
-          <div className={errorStyles.actions}>
-            <button
-              type="button"
-              onClick={() => window.history.length > 1 ? router.back() : router.push("/")}
-            >
-              Quay lại
-            </button>
-            <Link href="/">Về trang chủ</Link>
-          </div>
-        </div>
-      </main>
+      <ErrorPage status={errorStatus} title={title} description={description}>
+        {needsSignIn ? <Link href={`/login?returnTo=${encodeURIComponent(`/product/${id}`)}`}>Đăng nhập</Link>
+          : isMissing || isForbidden ? null
+          : <button type="button" onClick={() => setAttempt(previous => previous + 1)}>Thử lại</button>}
+      </ErrorPage>
     );
   }
 

@@ -26,49 +26,58 @@ class FeatureHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-      crossAxisAlignment: CrossAxisAlignment.center,
+    final typography = Theme.of(context).textTheme;
+    final heading = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              title,
-              style: Theme.of(context).textTheme.headlineMedium
-                  ?.copyWith(fontWeight: FontWeight.w600),
-            ),
-            const SizedBox(height: 4),
-            Text(
-              subtitle,
-              style: Theme.of(context).textTheme.bodyMedium
-                  ?.copyWith(color: AppTheme.textSecondary),
-            ),
-          ],
-        ),
-        Row(
-          children: [
-            // if (onExportPressed != null) ...[
-            //   OutlinedButton.icon(
-            //     onPressed: onExportPressed,
-            //     icon: const Icon(Symbols.download, size: 18),
-            //     label: const Text('Xuất dữ liệu'),
-            //   ),
-            //   const SizedBox(width: 12),
-            // ],
-            if (secondaryAction != null) ...[
-              secondaryAction!,
-              const SizedBox(width: 12),
-            ],
-            if (showAction && onActionPressed != null && actionLabel != null)
-              ElevatedButton.icon(
-                onPressed: onActionPressed,
-                icon: Icon(actionIcon, size: 18),
-                label: Text(actionLabel!),
-              ),
-          ],
+        Text(title, style: typography.headlineMedium),
+        const SizedBox(height: 4),
+        Text(
+          subtitle,
+          style: typography.bodyMedium?.copyWith(color: AppTheme.textSecondary),
         ),
       ],
+    );
+    final actions = <Widget>[
+      ?secondaryAction,
+      if (showAction && onActionPressed != null && actionLabel != null)
+        ElevatedButton.icon(
+          onPressed: onActionPressed,
+          icon: Icon(actionIcon, size: 18),
+          label: Text(actionLabel!),
+        ),
+    ];
+
+    if (actions.isEmpty) return heading;
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final stacked = constraints.maxWidth < AppLayoutMetrics.stackedHeader;
+        final actionGroup = Wrap(
+          spacing: AppLayoutMetrics.actionGap,
+          runSpacing: AppLayoutMetrics.actionGap,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          alignment: stacked ? WrapAlignment.start : WrapAlignment.end,
+          children: actions,
+        );
+        if (stacked || !constraints.hasBoundedWidth) {
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              heading,
+              const SizedBox(height: AppLayoutMetrics.sectionGap),
+              actionGroup,
+            ],
+          );
+        }
+        return Row(
+          children: [
+            Expanded(child: heading),
+            const SizedBox(width: AppLayoutMetrics.sectionGap),
+            Expanded(child: actionGroup),
+          ],
+        );
+      },
     );
   }
 }

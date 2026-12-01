@@ -47,7 +47,10 @@ class AnalyticsTable extends StatelessWidget {
                     children: [
                       DataTable(
                         showCheckboxColumn: false,
-                        headingRowHeight: 60,
+                        headingRowHeight: 44,
+                        headingRowColor: const WidgetStatePropertyAll(
+                          AppTheme.surface,
+                        ),
                         dataRowMinHeight: 64,
                         dataRowMaxHeight: 92,
                         columnSpacing: 20,

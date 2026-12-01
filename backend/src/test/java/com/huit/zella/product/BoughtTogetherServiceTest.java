@@ -8,7 +8,7 @@ import static org.mockito.Mockito.*;
 
 class BoughtTogetherServiceTest {
     @Test void previewIncludesNamesForContextAndBothSidesOfDisplayedRules() {
-        var store=mock(BoughtTogetherStore.class);
+        var store=mock(BoughtTogetherRepository.class);
         var products=mock(ProductService.class);
         when(store.load(any(),any())).thenReturn(List.of(Set.of(1L,2L,3L),Set.of(4L)));
         var card=mock(ProductCardResponse.class); when(card.id()).thenReturn(3L);
@@ -22,8 +22,9 @@ class BoughtTogetherServiceTest {
         assertEquals("Giày",preview.productNames().get(3L));
         verify(store).productNames(Set.of(1L,2L,3L));
     }
+
     @Test void rejectsInvalidContextAndPagesMiningResults() {
-        var store=mock(BoughtTogetherStore.class);
+        var store=mock(BoughtTogetherRepository.class);
         var products=mock(ProductService.class);
         var config=settings();
         var service=new BoughtTogetherService(store,products,Clock.systemUTC(),config);
@@ -38,8 +39,9 @@ class BoughtTogetherServiceTest {
         assertTrue(service.itemsets(Integer.MAX_VALUE,100,0).content().isEmpty());
         assertThrows(com.huit.zella.common.exception.BusinessException.class,()->service.itemsets(0,20,-1));
     }
+
     @Test void contextUsesOnlySingleProductAntecedentsAndExcludesKnownProducts() {
-        var store=mock(BoughtTogetherStore.class);
+        var store=mock(BoughtTogetherRepository.class);
         var products=mock(ProductService.class);
         when(store.load(any(),any())).thenReturn(List.of(Set.of(1L,2L,3L),Set.of(1L,2L,3L),Set.of(4L),Set.of(4L)));
         var card=mock(ProductCardResponse.class); when(card.id()).thenReturn(3L);
@@ -57,7 +59,7 @@ class BoughtTogetherServiceTest {
     }
 
     @Test void oneOccurrenceCanBeFrequentAndLiftDoesNotFilterMiningResults() {
-        var store=mock(BoughtTogetherStore.class);
+        var store=mock(BoughtTogetherRepository.class);
         var products=mock(ProductService.class);
         var settings=settings();
         when(settings.get()).thenReturn(config(true,"0.5","0.5","100",8));
@@ -74,16 +76,19 @@ class BoughtTogetherServiceTest {
         assertTrue(service.get(1L,8).products().isEmpty());
         verifyNoInteractions(products);
     }
-    private BoughtTogetherSettingsService settings() {
-        var settings=mock(BoughtTogetherSettingsService.class);
+
+    private CrossSellProductService settings() {
+        var settings=mock(CrossSellProductService.class);
         when(settings.get()).thenReturn(config(true,"0.01","0.1","1",8));
         return settings;
     }
-    private BoughtTogetherSettingsService.Settings config(boolean enabled,String support,String confidence,String lift,int limit) {
-        return new BoughtTogetherSettingsService.Settings(180,new java.math.BigDecimal(support),new java.math.BigDecimal(confidence),new java.math.BigDecimal(lift),limit,enabled);
+
+    private CrossSellProductService.Settings config(boolean enabled,String support,String confidence,String lift,int limit) {
+        return new CrossSellProductService.Settings(180,new java.math.BigDecimal(support),new java.math.BigDecimal(confidence),new java.math.BigDecimal(lift),limit,enabled);
     }
+
     @Test void ranksRulesAndFiltersUnavailableProductsBeforeLimit() {
-        var store=mock(BoughtTogetherStore.class);
+        var store=mock(BoughtTogetherRepository.class);
         var products=mock(ProductService.class);
         var now=Instant.parse("2026-10-17T00:00:00Z");
         var clock=Clock.fixed(now,ZoneOffset.UTC);
@@ -105,8 +110,9 @@ class BoughtTogetherServiceTest {
         verify(store,times(1)).load(now.minus(Duration.ofDays(180)),now);
         verify(products,times(3)).featuredCards(List.of(2L,3L));
     }
+
     @Test void excludesIndependentProducts() {
-        var store=mock(BoughtTogetherStore.class);
+        var store=mock(BoughtTogetherRepository.class);
         var products=mock(ProductService.class);
         when(store.load(any(),any())).thenReturn(List.of(Set.of(1L,2L),Set.of(1L,2L),Set.of(1L),Set.of(2L)));
         var service=new BoughtTogetherService(store,products,Clock.systemUTC(),settings());
@@ -115,7 +121,7 @@ class BoughtTogetherServiceTest {
     }
 
     @Test void disabledPublicApiDoesNotMineButAdminCanInspect() {
-        var store=mock(BoughtTogetherStore.class);
+        var store=mock(BoughtTogetherRepository.class);
         var products=mock(ProductService.class);
         var settings=settings();
         when(settings.get()).thenReturn(config(false,"0.01","0.1","1",8));
@@ -127,7 +133,7 @@ class BoughtTogetherServiceTest {
     }
 
     @Test void configChangesAndExplicitRebuildRefreshMiningCache() {
-        var store=mock(BoughtTogetherStore.class);
+        var store=mock(BoughtTogetherRepository.class);
         var products=mock(ProductService.class);
         var settings=settings();
         when(store.load(any(),any())).thenReturn(List.of(Set.of(1L,2L),Set.of(1L,2L),Set.of(3L)));
@@ -143,7 +149,7 @@ class BoughtTogetherServiceTest {
     }
 
     @Test void previewExplainsMissingHistorySupportAndConfidence() {
-        var store=mock(BoughtTogetherStore.class);
+        var store=mock(BoughtTogetherRepository.class);
         var products=mock(ProductService.class);
         var settings=settings();
         var service=new BoughtTogetherService(store,products,Clock.systemUTC(),settings);

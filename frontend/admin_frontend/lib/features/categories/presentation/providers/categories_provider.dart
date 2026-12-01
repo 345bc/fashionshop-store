@@ -15,6 +15,7 @@ class CategoriesProvider extends ChangeNotifier {
   int _requestId = 0;
   String _currentQuery = '';
   String _status = 'all';
+  int? _parentId;
   int _currentPage = 0;
   final int _pageSize = 15;
 
@@ -22,6 +23,9 @@ class CategoriesProvider extends ChangeNotifier {
   String? get error => _error;
   List<CategoryResponseModel> get options => _options;
   List<CategoryResponseModel> get pageItems => _items;
+
+  String get status => _status;
+  int? get parentId => _parentId;
 
   int get currentPage => _currentPage;
   int get pageSize => _pageSize;
@@ -31,6 +35,20 @@ class CategoriesProvider extends ChangeNotifier {
   void setStatus(String status) {
     _status = status;
     loadItems();
+  }
+
+  void setParent(int? parentId) {
+    _parentId = parentId;
+    loadItems();
+  }
+
+  void resetFilters() {
+    _currentQuery = '';
+    _status = 'all';
+    _parentId = null;
+    _currentPage = 0;
+    _requestId++;
+    _isLoading = false;
   }
 
   Future<void> loadItems({int page = 0, String? query}) async {
@@ -46,6 +64,8 @@ class CategoriesProvider extends ChangeNotifier {
         page: page,
         size: _pageSize,
         query: _currentQuery,
+        parentId: _parentId == 0 ? null : _parentId,
+        rootOnly: _parentId == 0,
         active: _status == 'all' ? null : _status == 'active',
       );
       if (requestId != _requestId) return;

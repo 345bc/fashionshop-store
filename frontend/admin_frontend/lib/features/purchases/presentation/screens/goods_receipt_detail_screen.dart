@@ -375,23 +375,25 @@ class _GoodsReceiptDetailScreenState extends State<GoodsReceiptDetailScreen> {
       );
 
   List<Widget> _actions(GoodsReceiptResponseModel receipt) {
-    final isAdmin = context.watch<AuthProvider>().hasRole('ADMIN');
+    final auth = context.watch<AuthProvider>();
+    final isAdmin = auth.hasRole('ADMIN');
     final posted = receipt.status == 'POSTED';
     return [
       if (receipt.status == 'DRAFT') ...[
-        OutlinedButton(
-          onPressed: _busy
-              ? null
-              : () => widget.onEdit(receipt),
-          child: const Text('Sửa phiếu nháp'),
-        ),
-        if (isAdmin)
+        if (auth.hasPermission('GOODS_RECEIPT_EDIT', legacy: true))
+          OutlinedButton(
+            onPressed: _busy ? null : () => widget.onEdit(receipt),
+            child: const Text('Sửa phiếu nháp'),
+          ),
+        if (auth.hasPermission('GOODS_RECEIPT_POST', legacy: isAdmin))
           FilledButton(
             onPressed: _busy ? null : () => _action('post'),
             child: const Text('Xác nhận nhập kho'),
           ),
       ],
-      if (posted && isAdmin && receipt.remainingAmount > 0)
+      if (posted &&
+          auth.hasPermission('GOODS_RECEIPT_PAYMENTS', legacy: isAdmin) &&
+          receipt.remainingAmount > 0)
         FilledButton(
           onPressed: _busy
               ? null
@@ -399,6 +401,7 @@ class _GoodsReceiptDetailScreenState extends State<GoodsReceiptDetailScreen> {
           child: const Text('Thanh toán cho NCC'),
         ),
       if (posted &&
+          auth.hasPermission('GOODS_RECEIPT_RETURNS', legacy: true) &&
           receipt.items.any(
             (item) =>
                 (item['quantity'] as int) >
@@ -408,7 +411,9 @@ class _GoodsReceiptDetailScreenState extends State<GoodsReceiptDetailScreen> {
           onPressed: _busy ? null : () => _returnToSupplier(receipt),
           child: const Text('Trả hàng nhà cung cấp'),
         ),
-      if (posted && isAdmin && receipt.supplierRefundDue > 0)
+      if (posted &&
+          auth.hasPermission('GOODS_RECEIPT_REFUNDS', legacy: isAdmin) &&
+          receipt.supplierRefundDue > 0)
         FilledButton(
           onPressed: _busy
               ? null
@@ -417,7 +422,8 @@ class _GoodsReceiptDetailScreenState extends State<GoodsReceiptDetailScreen> {
                 ),
           child: const Text('Ghi nhận đã nhận tiền hoàn'),
         ),
-      if (receipt.status != 'CANCELLED' &&
+      if (auth.hasPermission('GOODS_RECEIPT_CANCEL', legacy: true) &&
+          receipt.status != 'CANCELLED' &&
           receipt.paidAmount == 0 &&
           receipt.returns.isEmpty)
         OutlinedButton(

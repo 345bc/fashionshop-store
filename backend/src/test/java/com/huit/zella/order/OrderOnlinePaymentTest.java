@@ -1,5 +1,8 @@
 package com.huit.zella.order;
 
+import lombok.AccessLevel;
+import lombok.experimental.FieldDefaults;
+import lombok.experimental.NonFinal;
 import com.huit.zella.auth.User;
 import com.huit.zella.common.exception.BusinessException;
 import com.huit.zella.inventory.InventoryService;
@@ -13,11 +16,12 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 
+@FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
 class OrderOnlinePaymentTest {
-    private final Clock clock = Clock.fixed(Instant.parse("2026-10-09T00:00:00Z"), ZoneOffset.UTC);
-    private Order order;
-    private ProductVariant variant;
-    private OrderService service;
+    Clock clock = Clock.fixed(Instant.parse("2026-10-09T00:00:00Z"), ZoneOffset.UTC);
+    @NonFinal private Order order;
+    @NonFinal private ProductVariant variant;
+    @NonFinal private OrderService service;
 
     @BeforeEach void setup() {
         order = new Order(); order.setId(1L); order.setCode("ORD-PAYMENT"); order.setPaymentMethod("ONLINE");
@@ -39,6 +43,7 @@ class OrderOnlinePaymentTest {
                 });
         InventoryService inventory = new InventoryService(null, null, null, null) {
             @Override public ProductVariant lockVariant(Long id) { return variant; }
+
             @Override public void changeStockAndReservation(ProductVariant value, int stock, int reserved,
                     String type, String reference, String note, User actor) {
                 value.setStockQuantity(stock); value.setReservedQuantity(reserved);

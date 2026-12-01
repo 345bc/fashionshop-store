@@ -1,6 +1,7 @@
 package com.huit.zella.auth;
 
-import com.nimbusds.jose.shaded.gson.annotations.SerializedName;
+import java.util.HashSet;
+import java.util.Set;
 import jakarta.persistence.*;
 import lombok.*;
 import org.hibernate.annotations.Nationalized;
@@ -10,7 +11,6 @@ import org.hibernate.annotations.Nationalized;
 @Getter
 @Setter
 @NoArgsConstructor
-@AllArgsConstructor
 public class Role {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -24,4 +24,16 @@ public class Role {
     private String roleName;
 
     private String description;
+
+    @ElementCollection
+    @CollectionTable(name = "role_permissions", joinColumns = @JoinColumn(name = "role_id"))
+    @Column(name = "permission_code", nullable = false, length = 80)
+    private Set<String> permissions = new HashSet<>();
+
+    public Role(Long id, String roleCode, String roleName, String description) {
+        this.id = id;
+        this.roleCode = roleCode;
+        this.roleName = roleName;
+        this.description = description;
+    }
 }

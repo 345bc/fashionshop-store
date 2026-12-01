@@ -50,13 +50,14 @@ class _FeedbackScreenState extends State<FeedbackScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              const Text(
+              Text(
                 'Phản hồi khách hàng',
-                style: TextStyle(fontSize: 28, fontWeight: FontWeight.bold),
+                style: Theme.of(context).textTheme.headlineMedium,
               ),
               const SizedBox(height: 8),
               const Text(
                 'Xử lý phản hồi mới hoặc kiểm tra đánh giá theo sản phẩm.',
+                style: TextStyle(color: AppTheme.textSecondary),
               ),
               const SizedBox(height: 8),
               if (p.isDemo)

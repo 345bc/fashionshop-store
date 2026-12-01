@@ -15,9 +15,55 @@ jobs:
   build-and-deploy:
     name: Build, Push & Deploy
     runs-on: ubuntu-latest
+    services:
+      sqlserver:
+        image: mcr.microsoft.com/mssql/server:2022-latest
+        env:
+          ACCEPT_EULA: 'Y'
+          MSSQL_PID: Developer
+          MSSQL_SA_PASSWORD: 'Zella_CI_Db!2026'
+        ports:
+          - 1433/tcp
+        options: >-
+          --health-cmd '/opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P "$MSSQL_SA_PASSWORD" -C -b -Q "SELECT 1"'
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 30
+          --health-start-period 15s
     steps:
       - name: Checkout source
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - name: Create isolated test database
+        run: |
+          docker exec "${{ job.services.sqlserver.id }}" sh -c '
+            /opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P "$MSSQL_SA_PASSWORD" -C -b \
+              -Q "CREATE DATABASE fashionshop_test"
+          '
+
+      - name: Run backend tests
+        working-directory: backend
+        env:
+          APP_NAME: zella-ci
+          SPRING_DATASOURCE_URL: 'jdbc:sqlserver://127.0.0.1:${{ job.services.sqlserver.ports[1433] }};databaseName=fashionshop_test;encrypt=true;trustServerCertificate=true'
+          SPRING_DATASOURCE_USERNAME: sa
+          SPRING_DATASOURCE_PASSWORD: 'Zella_CI_Db!2026'
+          JWT_SECRET: 'zella-ci-only-jwt-signing-key-not-for-production-2026'
+          AI_MODEL_BASE_URL: http://127.0.0.1:9
+          R2_ACCESS_KEY: ci-placeholder
+          R2_SECRET_KEY: ci-placeholder
+          R2_ENDPOINT: http://127.0.0.1:9
+          R2_BUCKET: zella-ci
+          R2_PUBLIC_URL: http://127.0.0.1:9
+          VNPAY_ENABLED: 'true'
+          VNPAY_TMN_CODE: TEST1234
+          VNPAY_HASH_SECRET: ci-test-signing-key
+          VNPAY_REFUND_ENABLED: 'true'
+          VNPAY_IPN_REQUIRED: 'false'
+        run: |
+          export JAVA_HOME="$JAVA_HOME_21_X64"
+          export PATH="$JAVA_HOME/bin:$PATH"
+          mvn --batch-mode --no-transfer-progress test
 
       - name: Docker login
         run: |

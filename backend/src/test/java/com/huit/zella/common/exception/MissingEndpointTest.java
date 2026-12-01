@@ -17,6 +17,7 @@ class MissingEndpointTest {
     @EnableWebMvc
     static class Config implements WebMvcConfigurer {
         @Bean GlobalExceptionHandler errors() { return new GlobalExceptionHandler(); }
+
         @Override public void addResourceHandlers(ResourceHandlerRegistry registry) {
             registry.addResourceHandler("/**").addResourceLocations("classpath:/static/");
         }

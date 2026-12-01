@@ -19,6 +19,7 @@ class RecognitionCatalogServiceTest {
         assertTrue(RecognitionCatalogService.colorKeywords("Green").contains("light green"));
         assertTrue(RecognitionCatalogService.colorKeywords("Brown").contains("tan"));
     }
+
     @Test void paletteUsesProvidedGroupsAndCreamBelongsToWhite() {
         for (String color : List.of("Black", "White", "Grey", "Blue", "Green", "Red", "Pink", "Purple", "Yellow", "Orange", "Brown", "Beige", "Multi"))
             assertFalse(RecognitionCatalogService.colorKeywords(color).isEmpty(), color);
@@ -29,6 +30,7 @@ class RecognitionCatalogServiceTest {
         assertTrue(RecognitionCatalogService.colorKeywords("Grey").contains("charcoal"));
         assertTrue(RecognitionCatalogService.colorKeywords("Beige").contains("peach"));
     }
+
     private ImageRecognitionService.Detection detection(String label, String color) {
         return new ImageRecognitionService.Detection(label, .9, List.of(),
                 List.of(new ImageRecognitionService.Color(color, .9)));

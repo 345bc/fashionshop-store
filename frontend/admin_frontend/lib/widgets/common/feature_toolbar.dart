@@ -40,6 +40,7 @@ class _FeatureToolbarState extends State<FeatureToolbar> {
     super.didUpdateWidget(oldWidget);
     if (widget.initialSearchText != oldWidget.initialSearchText &&
         widget.initialSearchText != _searchController.text) {
+      _debounce?.cancel();
       _searchController.text = widget.initialSearchText ?? '';
     }
   }
@@ -52,18 +53,24 @@ class _FeatureToolbarState extends State<FeatureToolbar> {
   }
 
   void _onSearchChanged(String query) {
-    if (_debounce?.isActive ?? false) _debounce!.cancel();
+    _debounce?.cancel();
+    setState(() {});
     _debounce = Timer(const Duration(milliseconds: 500), () {
       widget.onSearchChanged(query);
     });
+  }
+
+  void _submit(String query) {
+    _debounce?.cancel();
+    widget.onSearchChanged(query);
   }
 
   @override
   Widget build(BuildContext context) {
     return LayoutBuilder(
       builder: (context, constraints) => Wrap(
-        spacing: 12,
-        runSpacing: 12,
+        spacing: AppLayoutMetrics.actionGap,
+        runSpacing: AppLayoutMetrics.actionGap,
         crossAxisAlignment: WrapCrossAlignment.center,
         children: [
           SizedBox(
@@ -78,10 +85,22 @@ class _FeatureToolbarState extends State<FeatureToolbar> {
                   maxLength: widget.maxSearchLength,
                   controller: _searchController,
                   onChanged: _onSearchChanged,
+                  onSubmitted: _submit,
+                  textInputAction: TextInputAction.search,
                   style: const TextStyle(fontSize: 13, color: AppTheme.text),
                   textAlignVertical: TextAlignVertical.center,
                   decoration: InputDecoration(
                     counterText: '',
+                    suffixIcon: _searchController.text.isEmpty
+                        ? null
+                        : IconButton(
+                            tooltip: 'Xóa từ khóa',
+                            icon: const Icon(Symbols.close, size: 16),
+                            onPressed: () {
+                              setState(_searchController.clear);
+                              _submit('');
+                            },
+                          ),
                     isDense: true,
                     hintText: widget.searchHint,
                     hintStyle: const TextStyle(
@@ -98,7 +117,10 @@ class _FeatureToolbarState extends State<FeatureToolbar> {
                     ),
                     focusedBorder: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(8),
-                      borderSide: const BorderSide(color: AppTheme.primary),
+                      borderSide: const BorderSide(
+                        color: AppTheme.accent,
+                        width: 2,
+                      ),
                     ),
                     // Ô tìm kiếm
                     contentPadding: const EdgeInsets.symmetric(

@@ -23,7 +23,7 @@ import org.springframework.transaction.annotation.Transactional;
 @RequiredArgsConstructor
 @FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
 public class LoyaltyService {
-    static final ZoneId VIETNAM_ZONE = ZoneId.of("Asia/Ho_Chi_Minh");
+    static ZoneId VIETNAM_ZONE = ZoneId.of("Asia/Ho_Chi_Minh");
 
     CustomerRepository customers;
     RewardTransactionRepository transactions;
@@ -46,7 +46,7 @@ public class LoyaltyService {
     }
 
     private Page<Offer> loadWallet(Long userId, Pageable pageable) {
-        return vouchers.findByOwnerUserId(userId, pageable).map(this::offer);
+        return vouchers.findUnusedByOwnerUserId(userId, pageable).map(this::offer);
     }
 
     @Transactional(readOnly = true)
@@ -187,15 +187,37 @@ public class LoyaltyService {
         return new BusinessException(HttpStatus.CONFLICT, code, message);
     }
 
-    public record Offer(Long id, String name, String code, int points, String type, BigDecimal value, BigDecimal cap,
-                        BigDecimal minimum, LocalDateTime expiresAt, boolean used) {
+    public record Offer(
+            Long id,
+            String name,
+            String code,
+            int points,
+            String type,
+            BigDecimal value,
+            BigDecimal cap,
+            BigDecimal minimum,
+            LocalDateTime expiresAt,
+            boolean used
+    ) {
     }
 
-    public record Summary(int balance, int adjustmentPoints, String tier, BigDecimal spending, List<Offer> rewards,
-                          PageResponse<Offer> vouchers) {
+    public record Summary(
+            int balance,
+            int adjustmentPoints,
+            String tier,
+            BigDecimal spending,
+            List<Offer> rewards,
+            PageResponse<Offer> vouchers
+    ) {
     }
 
-    public record Entry(Long id, int points, int balanceAfter, String description, LocalDateTime createdAt) {
+    public record Entry(
+            Long id,
+            int points,
+            int balanceAfter,
+            String description,
+            LocalDateTime createdAt
+    ) {
     }
 
 }

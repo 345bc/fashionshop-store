@@ -4,20 +4,22 @@ import com.huit.zella.auth.*;
 import com.huit.zella.user.*;
 import com.huit.zella.enums.RoleEnum;
 import com.huit.zella.common.exception.BusinessException;
+import lombok.AccessLevel;
+import lombok.experimental.FieldDefaults;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
-import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.http.HttpStatus;
 import org.springframework.data.domain.*;
 
+@FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
 @Service
 @RequiredArgsConstructor
-@PreAuthorize("hasRole('ADMIN')")
+
 public class StaffService {
-    private final StaffRepository staff;
-    private final UserRepository users;
-    private final UserService accounts;
+    StaffRepository staff;
+    UserRepository users;
+    UserService accounts;
 
     @Transactional(readOnly = true)
     public Page<StaffResponse> list(String q, Boolean active, Pageable page) {
@@ -25,9 +27,9 @@ public class StaffService {
     }
 
     @Transactional
-    public StaffResponse create(CreateStaffRequest req) {
-        var roles = java.util.Set.of(RoleEnum.SALES);
-        var account = accounts.createUser(new CreateUserRequest(req.username(), req.password(), req.email(), roles));
+    public StaffResponse create(StaffOnboardingRequest req) {
+        var roles = java.util.Set.of(RoleEnum.SALES.name());
+        var account = accounts.createUser(new UserRequest(req.username(), req.password(), req.email(), roles));
         Staff s = new Staff();
         s.setUser(users.findById(account.id()).orElseThrow());
         apply(s, new StaffRequest(req.fullName(), req.position(), req.phone(), req.hiredDate()));

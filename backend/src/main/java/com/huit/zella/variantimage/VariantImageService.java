@@ -39,7 +39,7 @@ public class VariantImageService {
     }
 
     @Transactional
-    public VariantImageResponse create(CreateVariantImageRequest request) {
+    public VariantImageResponse create(VariantImageRequest request) {
         VariantImage image = new VariantImage();
         image.setVariant(requireVariantForUpdate(request.variantId()));
         apply(image, request);
@@ -47,7 +47,7 @@ public class VariantImageService {
     }
 
     @Transactional
-    public VariantImageResponse update(Long id, CreateVariantImageRequest request) {
+    public VariantImageResponse update(Long id, VariantImageRequest request) {
         VariantImage image = requireImage(id);
         image.setVariant(requireVariantForUpdate(request.variantId()));
         apply(image, request);
@@ -83,7 +83,7 @@ public class VariantImageService {
         }
     }
 
-    private void apply(VariantImage image, CreateVariantImageRequest request) {
+    private void apply(VariantImage image, VariantImageRequest request) {
         if (request.isPrimary()) {
             imageRepository.findByVariantIdAndIsPrimaryTrue(request.variantId())
                     .filter(previous -> !previous.getId().equals(image.getId()))

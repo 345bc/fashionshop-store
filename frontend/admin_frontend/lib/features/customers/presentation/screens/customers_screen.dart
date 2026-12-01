@@ -54,7 +54,11 @@ class _CustomersScreenState extends State<CustomersScreen> {
                 subtitle: 'Quản lý hồ sơ và tài khoản khách hàng',
                 actionLabel: "",
                 actionIcon: Symbols.add,
-                onExportPressed: context.watch<AuthProvider>().hasRole('ADMIN')
+                onExportPressed:
+                    context.watch<AuthProvider>().hasPermission(
+                      'CUSTOMER_EDIT',
+                      legacy: context.watch<AuthProvider>().hasRole('ADMIN'),
+                    )
                     ? () {
                         ZellaToast.show(
                           context,
@@ -69,7 +73,7 @@ class _CustomersScreenState extends State<CustomersScreen> {
                 ),
                 showAction: false,
               ),
-              const SizedBox(height: 32),
+              const SizedBox(height: 24),
               FeatureToolbar(
                 searchHint: 'Tìm theo tên, SĐT, email hoặc tài khoản',
                 onSearchChanged: context.read<CustomersProvider>().setQuery,
@@ -90,7 +94,7 @@ class _CustomersScreenState extends State<CustomersScreen> {
                   },
                 ),
               ),
-              const SizedBox(height: 24),
+              const SizedBox(height: 12),
               Container(
                 decoration: BoxDecoration(
                   color: Colors.white,
@@ -113,10 +117,11 @@ class _CustomersScreenState extends State<CustomersScreen> {
                     }
                     return Column(
                       children: [
-                        Padding(
+                        Container(
+                          color: AppTheme.surface,
                           padding: const EdgeInsets.symmetric(
                             horizontal: 24,
-                            vertical: 16,
+                            vertical: 12,
                           ),
                           child: Row(
                             children: [
@@ -141,10 +146,10 @@ class _CustomersScreenState extends State<CustomersScreen> {
                                   },
                                 ),
                               ),
-                              Expanded(flex: 3, child: _header('KHÁCH HÀNG')),
-                              Expanded(flex: 2, child: _header('LIÊN HỆ')),
-                              Expanded(flex: 1, child: _header('HẠNG')),
-                              Expanded(flex: 2, child: _header('TRẠNG THÁI')),
+                              Expanded(flex: 3, child: _header('Khách hàng')),
+                              Expanded(flex: 2, child: _header('Liên hệ')),
+                              Expanded(flex: 1, child: _header('Hạng')),
+                              Expanded(flex: 2, child: _header('Trạng thái')),
                               const SizedBox(width: 48),
                             ],
                           ),
@@ -184,7 +189,10 @@ class _CustomersScreenState extends State<CustomersScreen> {
             ],
           ),
         ),
-        if (context.watch<AuthProvider>().hasRole('ADMIN'))
+        if (context.watch<AuthProvider>().hasPermission(
+          'CUSTOMER_EDIT',
+          legacy: context.watch<AuthProvider>().hasRole('ADMIN'),
+        ))
           BulkActionBar(
             selectedCount: selectedIds.length,
             itemLabel: 'khách hàng',
@@ -321,7 +329,10 @@ class _CustomersScreenState extends State<CustomersScreen> {
                   label: 'Xem chi tiết',
                   icon: Symbols.visibility,
                 ),
-                if (context.watch<AuthProvider>().hasRole('ADMIN'))
+                if (context.watch<AuthProvider>().hasPermission(
+                  'CUSTOMER_EDIT',
+                  legacy: context.watch<AuthProvider>().hasRole('ADMIN'),
+                ))
                   const ActionMenuItem(
                     value: 'edit',
                     label: 'Chỉnh sửa',

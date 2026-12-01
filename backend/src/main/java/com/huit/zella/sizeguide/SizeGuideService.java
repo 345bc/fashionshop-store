@@ -39,14 +39,14 @@ public class SizeGuideService {
     }
 
     @Transactional
-    public SizeGuideResponse create(CreateSizeGuideRequest request) {
+    public SizeGuideResponse create(SizeGuideRequest request) {
         SizeGuide guide = new SizeGuide();
         apply(guide, request);
         return SizeGuideResponse.from(sizeGuideRepository.save(guide));
     }
 
     @Transactional
-    public SizeGuideResponse update(Long id, CreateSizeGuideRequest request) {
+    public SizeGuideResponse update(Long id, SizeGuideRequest request) {
         SizeGuide guide = requireSizeGuide(id);
         String oldImageUrl = guide.getGuideImageUrl();
         apply(guide, request);
@@ -114,7 +114,7 @@ public class SizeGuideService {
         }
     }
 
-    private void apply(SizeGuide guide, CreateSizeGuideRequest request) {
+    private void apply(SizeGuide guide, SizeGuideRequest request) {
         guide.setName(request.name().trim());
         guide.setDescription(request.description() == null ? null : request.description().trim());
         guide.setGuideImageUrl(request.guideImageUrl() == null ? null : request.guideImageUrl().trim());

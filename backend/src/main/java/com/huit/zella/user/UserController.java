@@ -4,6 +4,8 @@ import com.huit.zella.auth.UserService;
 import com.huit.zella.common.api.ApiResponse;
 import com.huit.zella.common.api.PageResponse;
 import jakarta.validation.Valid;
+import lombok.AccessLevel;
+import lombok.experimental.FieldDefaults;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
@@ -12,13 +14,14 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
+@FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
 @RestController
 @RequestMapping("/api/v1/user")
 @RequiredArgsConstructor
 public class UserController {
-    private final UserService userService;
+    UserService userService;
 
-    @PreAuthorize("hasAnyRole('ADMIN')")
+    @PreAuthorize("hasAuthority('USER_VIEW')")
     @GetMapping
     public ApiResponse<PageResponse<UserResponse>> list(
             @RequestParam(required = false) String q,
@@ -33,34 +36,31 @@ public class UserController {
         )));
     }
 
-
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("hasAuthority('USER_CREATE')")
     @PostMapping
     public ResponseEntity<ApiResponse<UserResponse>> create(
-            @Valid @RequestBody CreateUserRequest request
+            @Valid @RequestBody UserRequest request
     ) {
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(ApiResponse.success(userService.createUser(request)));
     }
 
-    @PreAuthorize("hasAnyRole('ADMIN')")
+    @PreAuthorize("hasAuthority('USER_DETAIL')")
     @GetMapping("/{id}")
     public ApiResponse<UserResponse> get(@PathVariable Long id) {
         return ApiResponse.success(userService.get(id));
     }
 
-
-
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("hasAuthority('USER_EDIT')")
     @PutMapping("/{id}")
     public ApiResponse<UserResponse> update(
             @PathVariable Long id,
-            @Valid @RequestBody UpdateUserRequest update
+            @Valid @RequestBody UserAccountRequest update
     ) {
         return ApiResponse.success(userService.update(id, update));
     }
 
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("hasAuthority('USER_DELETE')")
     @DeleteMapping("/{id}")
     public void deleteUser(@PathVariable Long id) {
         userService.deleteUser(id);

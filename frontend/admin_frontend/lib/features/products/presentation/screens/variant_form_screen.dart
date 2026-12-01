@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:file_picker/file_picker.dart';
 
+import '../../../../widgets/common/form_draft_guard.dart';
+
 import '../../../../core/network/api_endpoints.dart';
 import '../../../../theme/app_theme.dart';
 import '../../../../widgets/common/searchable_multi_select_field.dart';
@@ -33,7 +35,8 @@ class VariantFormScreen extends StatefulWidget {
   State<VariantFormScreen> createState() => _VariantFormScreenState();
 }
 
-class _VariantFormScreenState extends State<VariantFormScreen> {
+class _VariantFormScreenState extends State<VariantFormScreen>
+    with FormDraftGuard<VariantFormScreen> {
   final _formKey = GlobalKey<FormState>();
   late final TextEditingController _price;
   late Future<_Options> _options;
@@ -58,6 +61,47 @@ class _VariantFormScreenState extends State<VariantFormScreen> {
   }
 
   @override
+  List<Object?> get draftValues => [
+    _price.text,
+    _sizeId,
+    _colorId,
+    _isActive,
+    ..._sizeIds,
+    ..._colorIds,
+    for (final entry in _prices.entries) (entry.key, entry.value),
+  ];
+
+  @override
+  List<Object?> get draftAttachments => [
+    ..._imageValues(_editImages),
+    for (final entry in _colorImages.entries)
+      if (entry.value.images.isNotEmpty ||
+          entry.value.deletedIds.isNotEmpty ||
+          entry.value.primary != null) ...[
+        entry.key,
+        ..._imageValues(entry.value),
+      ],
+  ];
+
+  List<Object?> _imageValues(_VariantImages draft) => [
+    for (final image in draft.images)
+      (
+        image.id,
+        image.imageUrl,
+        image.file,
+        image.displayOrder,
+        identical(image, draft.primary),
+      ),
+    ...draft.deletedIds,
+  ];
+
+  @override
+  bool get draftBusy => _saving;
+
+  @override
+  void leaveDraft() => widget.onClose();
+
+  @override
   void initState() {
     super.initState();
     final variant = widget.variant;
@@ -66,6 +110,7 @@ class _VariantFormScreenState extends State<VariantFormScreen> {
     _price = TextEditingController(text: variant?['price']?.toString() ?? '');
     _isActive = variant?['isActive'] == true || variant == null;
     _options = _loadOptions();
+    captureDraft();
     if (variant != null) {
       _loadImages((variant['id'] as num).toInt());
     }
@@ -102,6 +147,7 @@ class _VariantFormScreenState extends State<VariantFormScreen> {
             imagesDraft.images.where((image) => image.isPrimary).firstOrNull ??
             imagesDraft.images.firstOrNull;
       });
+      captureDraftAttachments();
     } catch (error) {
       if (mounted) setState(() => _imagesError = error.toString());
     } finally {
@@ -422,7 +468,7 @@ class _VariantFormScreenState extends State<VariantFormScreen> {
                     children: [
                       IconButton(
                         tooltip: 'Về danh sách biến thể',
-                        onPressed: widget.onClose,
+                        onPressed: requestClose,
                         icon: const Icon(Symbols.arrow_back, size: 20),
                       ),
                       const SizedBox(width: 8),
@@ -790,7 +836,7 @@ class _VariantFormScreenState extends State<VariantFormScreen> {
                               runSpacing: 12,
                               children: [
                                 TextButton(
-                                  onPressed: widget.onClose,
+                                  onPressed: requestClose,
                                   child: Text(
                                     _batch == null ? 'Hủy' : 'Về danh sách',
                                   ),

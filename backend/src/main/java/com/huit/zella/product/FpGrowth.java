@@ -5,13 +5,29 @@ import java.util.*;
 /** FP-Growth over weighted conditional trees, with no fixed itemset-size limit. */
 public final class FpGrowth {
     private FpGrowth() {}
-    public record Itemset(List<Long> items, int count) {
+    public record Itemset(
+            List<Long> items,
+            int count
+    ) {
         public Itemset { items=items.stream().sorted().toList(); }
     }
-    public record Rule(List<Long> antecedent, List<Long> consequent, int count,
-                       double support, double confidence, double lift) {}
-    public record Model(int transactions, Map<Long,Integer> counts, List<Itemset> itemsets) {}
-    private record Path(List<Long> items, int weight) {}
+    public record Rule(
+            List<Long> antecedent,
+            List<Long> consequent,
+            int count,
+            double support,
+            double confidence,
+            double lift
+    ) {}
+    public record Model(
+            int transactions,
+            Map<Long,Integer> counts,
+            List<Itemset> itemsets
+    ) {}
+    private record Path(
+            List<Long> items,
+            int weight
+    ) {}
     private static final class Node {
         final Long item;
         final Node parent;
@@ -19,7 +35,10 @@ public final class FpGrowth {
         final Map<Long,Node> children=new HashMap<>();
         Node(Long item,Node parent) { this.item=item; this.parent=parent; }
     }
-    private record Tree(Map<Long,Integer> counts, Map<Long,List<Node>> headers) {}
+    private record Tree(
+            Map<Long,Integer> counts,
+            Map<Long,List<Node>> headers
+    ) {}
 
     public static Model mine(List<Set<Long>> baskets,int minimumCount) {
         if(minimumCount<1) throw new IllegalArgumentException("minimumCount must be positive");

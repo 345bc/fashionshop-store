@@ -1,5 +1,7 @@
 package com.huit.zella.dashboard;
 
+import lombok.AccessLevel;
+import lombok.experimental.FieldDefaults;
 import lombok.RequiredArgsConstructor;
 import org.springframework.jdbc.core.namedparam.*;
 import org.springframework.stereotype.Repository;
@@ -7,9 +9,10 @@ import java.time.*;
 import java.util.*;
 
 /** Read-only aggregates over transaction snapshots; no reporting entities or seed data. */
+@FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
 @Repository @RequiredArgsConstructor
 public class DashboardRepository {
-    private final NamedParameterJdbcTemplate jdbc;
+    NamedParameterJdbcTemplate jdbc;
     // Legacy LocalDateTime attributes use Hibernate's TIMESTAMP/UTC Calendar binding,
     // which shifts their physical DATETIME2 values by the JVM offset. Normalize back
     // to the entity's UTC values before reporting. Instant/DATETIMEOFFSET fields do not need this.
@@ -144,8 +147,19 @@ public class DashboardRepository {
         return result;
     }
 
-    public record ReportSpec(List<String> columns, List<Integer> moneyColumns, String sql, String sort, String note) {}
-    public record TablePage(List<String> columns, List<List<String>> rows, long totalElements, String note) {}
+    public record ReportSpec(
+            List<String> columns,
+            List<Integer> moneyColumns,
+            String sql,
+            String sort,
+            String note
+    ) {}
+    public record TablePage(
+            List<String> columns,
+            List<List<String>> rows,
+            long totalElements,
+            String note
+    ) {}
 
     public TablePage table(DashboardQuery q, ReportSpec spec) {
         String search = String.join(",N' ',", java.util.stream.IntStream.range(0,spec.columns().size())
