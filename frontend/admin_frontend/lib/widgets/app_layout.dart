@@ -447,8 +447,9 @@ class _AppLayoutState extends State<AppLayout> {
                                 if (value == 'logout') {
                                   final beforeLogout = widget.onBeforeLogout;
                                   if (beforeLogout != null &&
-                                      !await beforeLogout())
+                                      !await beforeLogout()) {
                                     return;
+                                  }
                                   if (!context.mounted) return;
                                   await context.read<AuthProvider>().logout();
                                   if (!context.mounted) return;
