@@ -39,7 +39,7 @@ class FeatureHeader extends StatelessWidget {
       ],
     );
     final actions = <Widget>[
-      if (secondaryAction != null) secondaryAction!,
+      ?secondaryAction,
       if (showAction && onActionPressed != null && actionLabel != null)
         ElevatedButton.icon(
           onPressed: onActionPressed,
