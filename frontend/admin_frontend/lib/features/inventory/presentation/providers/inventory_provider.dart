@@ -9,6 +9,7 @@ class InventoryProvider extends ChangeNotifier {
   bool isLoading = false;
   String? error;
   String query = '', status = 'all';
+  int? supplierId;
   int currentPage = 0;
   final int pageSize = 15;
   int totalElements = 0;
@@ -27,6 +28,11 @@ class InventoryProvider extends ChangeNotifier {
     loadItems();
   }
 
+  void filterSupplier(int? value) {
+    supplierId = value;
+    page(0);
+  }
+
   void page(int value) {
     currentPage = value;
     loadItems();
@@ -35,6 +41,7 @@ class InventoryProvider extends ChangeNotifier {
   void resetFilters() {
     query = '';
     status = 'all';
+    supplierId = null;
     currentPage = 0;
     _requestId++;
     isLoading = false;
@@ -51,6 +58,7 @@ class InventoryProvider extends ChangeNotifier {
         size: pageSize,
         query: query,
         status: status,
+        supplierId: supplierId,
       );
       if (requestId != _requestId) return;
       items = (data['content'] as List)
