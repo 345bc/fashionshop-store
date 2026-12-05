@@ -12,6 +12,7 @@ class SearchableMultiSelectField<T> extends StatelessWidget {
     this.leadingBuilder,
     this.singleSelection = false,
     this.validator,
+    this.enabled = true,
   });
 
   final Set<T> values;
@@ -20,11 +21,13 @@ class SearchableMultiSelectField<T> extends StatelessWidget {
   final ValueChanged<Set<T>> onChanged;
   final Widget? Function(T)? leadingBuilder;
   final bool singleSelection;
+  final bool enabled;
   final FormFieldValidator<Set<T>>? validator;
 
   @override
   Widget build(BuildContext context) => FormField<Set<T>>(
     initialValue: values,
+    enabled: enabled,
     validator: validator,
     builder: (field) {
       final selected = options.entries
@@ -33,27 +36,33 @@ class SearchableMultiSelectField<T> extends StatelessWidget {
           .join(', ');
       return InkWell(
         borderRadius: BorderRadius.circular(9),
-        onTap: () async {
-          final next = await showDialog<Set<T>>(
-            context: context,
-            barrierColor: Colors.black.withValues(alpha: 0.24),
-            builder: (_) => _MultiOptionsDialog<T>(
-              options: options,
-              initialValues: values,
-              leadingBuilder: leadingBuilder,
-              singleSelection: singleSelection,
-              title: (decoration.labelText ?? decoration.hintText ?? 'Chọn mục')
-                  .replaceAll('*', '')
-                  .trim(),
-            ),
-          );
-          if (next == null || !field.mounted) return;
-          field.didChange(next);
-          onChanged(next);
-        },
+        onTap: !enabled
+            ? null
+            : () async {
+                final next = await showDialog<Set<T>>(
+                  context: context,
+                  barrierColor: Colors.black.withValues(alpha: 0.24),
+                  builder: (_) => _MultiOptionsDialog<T>(
+                    options: options,
+                    initialValues: values,
+                    leadingBuilder: leadingBuilder,
+                    singleSelection: singleSelection,
+                    title:
+                        (decoration.labelText ??
+                                decoration.hintText ??
+                                'Chọn mục')
+                            .replaceAll('*', '')
+                            .trim(),
+                  ),
+                );
+                if (next == null || !field.mounted) return;
+                field.didChange(next);
+                onChanged(next);
+              },
         child: InputDecorator(
           isEmpty: selected.isEmpty,
           decoration: decoration.copyWith(
+            enabled: enabled,
             errorText: decoration.errorText ?? field.errorText,
             suffixIcon: const Icon(Icons.expand_more),
           ),

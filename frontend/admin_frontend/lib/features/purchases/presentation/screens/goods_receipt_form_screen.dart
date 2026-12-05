@@ -290,10 +290,11 @@ class _GoodsReceiptFormScreenState extends State<GoodsReceiptFormScreen>
     List<InventoryResponseModel> variants,
     Map<Object, String> products,
   ) {
-    final product = _selectedProduct;
+    final addedIds = _lines.map((line) => line.id).toSet();
     final options = {
       for (final variant in variants)
-        if (_productKey(variant) == product)
+        if (_productKey(variant) == _selectedProduct &&
+            !addedIds.contains(variant.variantId))
           variant.variantId:
               '${variant.sizeName} / ${variant.colorName}${variant.isActive ? '' : ' · Ngừng bán'} (${variant.sku})',
     };
@@ -301,53 +302,65 @@ class _GoodsReceiptFormScreenState extends State<GoodsReceiptFormScreen>
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        _field(
-          'Sản phẩm',
-          SearchableSelectField<Object>(
-            key: ValueKey(_supplierId),
-            initialValue: product,
-            enabled: products.isNotEmpty,
-            decoration: InputDecoration(
-              hintText: _supplierId == null
-                  ? 'Chọn nhà cung cấp trước'
-                  : products.isEmpty
-                  ? 'Nhà cung cấp chưa có sản phẩm'
-                  : 'Chọn sản phẩm',
+        Wrap(
+          alignment: WrapAlignment.spaceBetween,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          spacing: 12,
+          runSpacing: 8,
+          children: [
+            Text(
+              products[_selectedProduct] ??
+                  (_supplierId == null
+                      ? 'Chọn nhà cung cấp trước'
+                      : products.isEmpty
+                      ? 'Nhà cung cấp chưa có sản phẩm'
+                      : 'Chọn một sản phẩm để nhập hàng'),
+              style: const TextStyle(fontWeight: FontWeight.w600),
             ),
-            items: [
-              for (final entry in products.entries)
-                DropdownMenuItem(value: entry.key, child: Text(entry.value)),
-            ],
-            onChanged: (value) => setState(() => _selectedProduct = value),
-          ),
+            OutlinedButton.icon(
+              onPressed: _saving || products.isEmpty
+                  ? null
+                  : () async {
+                      final choice = await showSearchableOptions<Object>(
+                        context,
+                        title: 'Chọn sản phẩm',
+                        selectedValue: _selectedProduct,
+                        items: [
+                          for (final entry in products.entries)
+                            DropdownMenuItem(
+                              value: entry.key,
+                              child: Text(entry.value),
+                            ),
+                        ],
+                      );
+                      if (!mounted || choice == null) return;
+                      setState(() => _selectedProduct = choice.value);
+                    },
+              icon: const Icon(Symbols.add, size: 18),
+              label: const Text('Thêm sản phẩm'),
+            ),
+          ],
         ),
-        if (product != null) ...[
+        if (_selectedProduct != null) ...[
           const SizedBox(height: 12),
-          _field(
-            'Biến thể',
-            SearchableMultiSelectField<int>(
-              key: ValueKey(product),
-              values: {
-                for (final line in _lines)
-                  if (options.containsKey(line.id)) line.id,
-              },
-              decoration: const InputDecoration(hintText: 'Chọn biến thể'),
-              options: options,
-              onChanged: (selected) => setState(() {
-                for (final line in _lines.toList()) {
-                  if (options.containsKey(line.id) &&
-                      !selected.contains(line.id)) {
-                    _lines.remove(line);
-                    line.dispose();
+          if (options.isEmpty)
+            const Text('Tất cả biến thể của sản phẩm này đã có trong phiếu.')
+          else
+            _field(
+              'Biến thể',
+              SearchableMultiSelectField<int>(
+                key: ValueKey(_selectedProduct),
+                enabled: !_saving,
+                values: const {},
+                decoration: const InputDecoration(hintText: 'Chọn biến thể'),
+                options: options,
+                onChanged: (selected) => setState(() {
+                  for (final id in selected.where(options.containsKey)) {
+                    _lines.add(_DraftLine(id: id));
                   }
-                }
-                final existing = _lines.map((line) => line.id).toSet();
-                for (final id in selected.difference(existing)) {
-                  _lines.add(_DraftLine(id: id));
-                }
-              }),
+                }),
+              ),
             ),
-          ),
         ],
       ],
     );
