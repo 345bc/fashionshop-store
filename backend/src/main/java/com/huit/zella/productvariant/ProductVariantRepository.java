@@ -68,7 +68,7 @@ public interface ProductVariantRepository extends JpaRepository<ProductVariant, 
                   or lower(cl.name) like lower(concat('%', :query, '%')))
             """)
     Page<ProductVariant> searchInventory(@Param("query") String query, @Param("supplierId") Long supplierId,
-            @Param("status") String status, @Param("lowStockThreshold") int lowStockThreshold, Pageable pageable);
+                                         @Param("status") String status, @Param("lowStockThreshold") int lowStockThreshold, Pageable pageable);
 
     @Query("""
             select new com.huit.zella.inventory.InventoryStockAlerts(
@@ -81,23 +81,23 @@ public interface ProductVariantRepository extends JpaRepository<ProductVariant, 
     InventoryStockAlerts countInventoryStockAlerts(@Param("lowStockThreshold") int lowStockThreshold);
 
     @Query("""
-        select v from ProductVariant v
-        join fetch v.color
-        where v.product.id in :productIds
-          and v.isActive = true
-        order by v.color.id, v.id
-        """)
+            select v from ProductVariant v
+            join fetch v.color
+            where v.product.id in :productIds
+              and v.isActive = true
+            order by v.color.id, v.id
+            """)
     List<ProductVariant> findCardVariants(
             @Param("productIds") List<Long> productIds
     );
 
     @Query("""
-        select v from ProductVariant v
-        join fetch v.color
-        join fetch v.size
-        where v.product.id = :productId
-          and v.isActive = true
-        order by v.color.id, v.size.id
-        """)
+            select v from ProductVariant v
+            join fetch v.color
+            join fetch v.size
+            where v.product.id = :productId
+              and v.isActive = true
+            order by v.color.id, v.size.id
+            """)
     List<ProductVariant> findDetailVariants(@Param("productId") Long productId);
 }
