@@ -1,11 +1,15 @@
 name: Admin Release
 
 on:
+  workflow_run:
+    workflows: ['Admin CI']
+    branches: [main]
+    types: [completed]
   workflow_dispatch:
     inputs:
       ci_run_id:
-        description: 'Successful Admin CI run ID on main (from the Actions run URL)'
-        required: true
+        description: 'Successful Admin CI push run ID on main (blank selects the latest)'
+        required: false
         type: string
 
 permissions:
@@ -19,7 +23,12 @@ concurrency:
 jobs:
   publish:
     name: Promote tested build
-    if: github.ref == 'refs/heads/main'
+    if: >-
+      github.ref == 'refs/heads/main' &&
+      (github.event_name == 'workflow_dispatch' ||
+        (github.event.workflow_run.event == 'push' &&
+         github.event.workflow_run.conclusion == 'success' &&
+         github.event.workflow_run.head_repository.full_name == github.repository))
     runs-on: windows-2022
     timeout-minutes: 15
     environment: admin-production
@@ -31,25 +40,34 @@ jobs:
         shell: pwsh
     env:
       GH_TOKEN: ${{ github.token }}
-      CI_RUN_ID: ${{ inputs.ci_run_id }}
+      REQUESTED_RUN_ID: ${{ github.event.workflow_run.id || inputs.ci_run_id }}
     steps:
       - name: Verify source workflow and successful main build
+        id: source
         run: |
-          if ($env:CI_RUN_ID -notmatch '^\d+$') { throw 'CI run ID must be numeric.' }
           $workflow = gh api "repos/$env:GITHUB_REPOSITORY/actions/workflows/admin-ci.yml" | ConvertFrom-Json
           if ($LASTEXITCODE) { throw 'Cannot read CI workflow.' }
-          $run = gh api "repos/$env:GITHUB_REPOSITORY/actions/runs/$env:CI_RUN_ID" | ConvertFrom-Json
+          $runId = $env:REQUESTED_RUN_ID
+          if ([string]::IsNullOrWhiteSpace($runId)) {
+            $latest = gh api "repos/$env:GITHUB_REPOSITORY/actions/workflows/$($workflow.id)/runs?branch=main&event=push&status=success&per_page=1" | ConvertFrom-Json
+            if ($LASTEXITCODE -or !$latest.workflow_runs) { throw 'Cannot find a successful Admin CI push run on main.' }
+            $runId = [string]$latest.workflow_runs[0].id
+          }
+          if ($runId -notmatch '^\d+$') { throw 'CI run ID must be numeric.' }
+          $run = gh api "repos/$env:GITHUB_REPOSITORY/actions/runs/$runId" | ConvertFrom-Json
           if ($LASTEXITCODE) { throw 'Cannot read CI run.' }
           if ($run.workflow_id -ne $workflow.id -or $run.head_branch -ne 'main' -or $run.event -ne 'push' -or $run.status -ne 'completed' -or $run.conclusion -ne 'success' -or $run.head_repository.full_name -ne $env:GITHUB_REPOSITORY) { throw 'Only successful Admin CI push runs from main in this repository can be released.' }
           $comparison = gh api "repos/$env:GITHUB_REPOSITORY/compare/$($run.head_sha)...main" | ConvertFrom-Json
           if ($LASTEXITCODE -or $comparison.status -notin @('ahead', 'identical')) { throw 'Source commit is not in main history.' }
           "SOURCE_SHA=$($run.head_sha)" >> $env:GITHUB_ENV
+          "CI_RUN_ID=$runId" >> $env:GITHUB_ENV
+          "run_id=$runId" >> $env:GITHUB_OUTPUT
       - name: Download the original CI artifact
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
           name: admin-windows-build
           path: candidate
-          run-id: ${{ inputs.ci_run_id }}
+          run-id: ${{ steps.source.outputs.run_id }}
           github-token: ${{ github.token }}
       - name: Verify artifact and publish versioned release
         run: |

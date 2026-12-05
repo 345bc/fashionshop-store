@@ -15,6 +15,10 @@ class RoleAccess {
     '/reports': ['DASHBOARD_VIEW'],
     '/customers': ['CUSTOMER_VIEW'],
     '/users': ['USER_VIEW'],
+    '/roles': ['ROLE_VIEW'],
+    '/roles/new': ['ROLE_CREATE'],
+    '/roles/edit': ['ROLE_EDIT'],
+    '/roles/view': ['ROLE_VIEW'],
     '/staff': ['STAFF_VIEW'],
     '/orders': ['ORDER_VIEW'],
     '/orders/detail': ['ORDER_DETAIL'],
@@ -51,6 +55,11 @@ class RoleAccess {
   static bool canOpen(String? role, String route, [List<String>? permissions]) {
     if (route == '/bought-together') return false;
     if (permissions != null) {
+      if ((route == '/roles/new' || route == '/roles/edit') &&
+          (!permissions.contains('ROLE_VIEW') ||
+              !permissions.contains('PERMISSION_VIEW'))) {
+        return false;
+      }
       return isBackOfficeRole(role) &&
           (routePermissions[route]?.any(permissions.contains) ?? false);
     }

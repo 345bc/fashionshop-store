@@ -52,6 +52,8 @@ import 'features/feedback/presentation/providers/feedback_provider.dart';
 import 'features/staff/presentation/screens/staff_screen.dart';
 import 'features/reports/presentation/screens/reports_screen.dart';
 import 'features/users/presentation/screens/users_screen.dart';
+import 'features/users/presentation/screens/roles_screen.dart';
+import 'features/users/presentation/screens/role_form_screen.dart';
 import 'features/users/presentation/providers/users_provider.dart';
 import 'features/products/presentation/providers/products_provider.dart';
 import 'features/products/presentation/providers/product_variants_provider.dart';
@@ -262,11 +264,21 @@ class MainScreenState extends State<MainScreen> {
       case '/products/new':
         return ProductFormScreen(
           key: _formKey,
+          allowVariants: RoleAccess.canOpen(
+            role,
+            '/products/variants/new',
+            user?.permissions,
+          ),
           onClose: () => _openRoute('/products', null),
         );
       case '/products/edit':
         return ProductFormScreen(
           key: _formKey,
+          allowVariants: RoleAccess.canOpen(
+            role,
+            '/products/variants/new',
+            user?.permissions,
+          ),
           product: _currentArgs,
           onClose: () => _openRoute('/products', null),
         );
@@ -392,6 +404,38 @@ class MainScreenState extends State<MainScreen> {
         return const ReportsScreen();
       case '/users':
         return UsersScreen(key: ValueKey(role));
+      case '/roles':
+        return RolesScreen(
+          onBack: () {
+            if (RoleAccess.canOpen(role, '/users', user?.permissions)) {
+              navigate('/users');
+            } else {
+              navigate(RoleAccess.home(role, user?.permissions));
+            }
+          },
+          onEdit: (item, {readOnly = false}) => navigate(
+            readOnly
+                ? '/roles/view'
+                : item == null
+                ? '/roles/new'
+                : '/roles/edit',
+            {'role': item},
+          ),
+        );
+      case '/roles/new':
+      case '/roles/edit':
+      case '/roles/view':
+        final item = _currentArgs?['role'] as Map<String, dynamic>?;
+        return RoleFormScreen(
+          key: _formKey,
+          role: item,
+          showCatalog:
+              user?.permissions?.contains('PERMISSION_VIEW') ?? role == 'ADMIN',
+          readOnly:
+              _currentRoute == '/roles/view' ||
+              (_currentRoute == '/roles/edit' && item?['editable'] != true),
+          onClose: () => _openRoute('/roles', null),
+        );
       case '/unauthorized':
         return UnauthorizedScreen(
           onBack: () => setState(() => _showUnauthorized = false),

@@ -11,6 +11,7 @@ import '../../../../core/network/api_endpoints.dart';
 import 'package:provider/provider.dart';
 
 import '../providers/products_provider.dart';
+import 'variant_form_screen.dart';
 import '../../../categories/presentation/providers/categories_provider.dart';
 import '../../../suppliers/presentation/providers/suppliers_provider.dart';
 import '../../../sizeguides/presentation/providers/size_guides_provider.dart';
@@ -19,8 +20,14 @@ import '../../../../widgets/common/zella_toast.dart';
 class ProductFormScreen extends StatefulWidget {
   final Map<String, dynamic>? product;
   final VoidCallback? onClose;
+  final bool allowVariants;
 
-  const ProductFormScreen({super.key, this.product, this.onClose});
+  const ProductFormScreen({
+    super.key,
+    this.product,
+    this.onClose,
+    this.allowVariants = false,
+  });
 
   @override
   State<ProductFormScreen> createState() => _ProductFormScreenState();
@@ -29,6 +36,10 @@ class ProductFormScreen extends StatefulWidget {
 class _ProductFormScreenState extends State<ProductFormScreen>
     with FormDraftGuard<ProductFormScreen> {
   final _formKey = GlobalKey<FormState>();
+  final _variantsKey = GlobalKey<VariantFormScreenState>();
+  bool _addingVariants = false;
+  bool _variantSaveStarted = false;
+  bool _variantSectionOpened = false;
 
   late TextEditingController _nameController;
   late TextEditingController _styleController;
@@ -61,6 +72,7 @@ class _ProductFormScreenState extends State<ProductFormScreen>
     _selectedSupplierId,
     _selectedSizeGuideId,
     _isActive,
+    _variantsKey.currentState?.hasDraftChanges ?? false,
   ];
 
   @override
@@ -276,6 +288,8 @@ class _ProductFormScreenState extends State<ProductFormScreen>
       return;
     }
     if (!_formKey.currentState!.validate()) return;
+    final variants = _addingVariants ? _variantsKey.currentState : null;
+    if (_addingVariants && variants?.validateEmbedded() != true) return;
     if (_selectedCategoryId == null) {
       ZellaToast.show(
         context,
@@ -312,11 +326,18 @@ class _ProductFormScreenState extends State<ProductFormScreen>
       }
       productUpdated = true;
       await _saveImages(productsProvider);
+      if (variants != null) {
+        if (!mounted) return;
+        setState(() => _variantSaveStarted = true);
+        if (!await variants.saveEmbedded(_productId!)) return;
+      }
 
       if (mounted) {
         ZellaToast.show(
           context,
-          message: _isEditing
+          message: variants != null
+              ? 'Đã lưu sản phẩm và biến thể'
+              : _isEditing
               ? 'Cập nhật sản phẩm thành công'
               : active
               ? 'Đăng sản phẩm thành công'
@@ -803,6 +824,39 @@ class _ProductFormScreenState extends State<ProductFormScreen>
                       ),
                     ),
                     const SizedBox(height: 24),
+                    if (widget.allowVariants) ...[
+                      Card(
+                        child: SwitchListTile(
+                          title: const Text('Thêm biến thể'),
+                          subtitle: const Text(
+                            'Chọn nhiều kích cỡ và màu sắc để lưu cùng sản phẩm',
+                          ),
+                          value: _addingVariants,
+                          onChanged: _variantSaveStarted
+                              ? null
+                              : (value) => setState(() {
+                                  _addingVariants = value;
+                                  _variantSectionOpened |= value;
+                                }),
+                        ),
+                      ),
+                      if (_variantSectionOpened) ...[
+                        const SizedBox(height: 12),
+                        Visibility(
+                          visible: _addingVariants,
+                          maintainState: true,
+                          child: VariantFormScreen(
+                            key: _variantsKey,
+                            productId: widget.product == null
+                                ? null
+                                : _productId,
+                            embedded: true,
+                            onClose: () {},
+                          ),
+                        ),
+                      ],
+                      const SizedBox(height: 24),
+                    ],
                     Wrap(
                       alignment: WrapAlignment.end,
                       spacing: 12,

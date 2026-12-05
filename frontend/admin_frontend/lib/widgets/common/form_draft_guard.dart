@@ -21,12 +21,13 @@ mixin FormDraftGuard<T extends StatefulWidget> on State<T> {
     _savedAttachments = draftAttachments;
   }
 
+  bool get hasDraftChanges =>
+      !listEquals(draftValues, _savedValues) ||
+      !listEquals(draftAttachments, _savedAttachments);
+
   Future<bool> confirmExit() async {
     if (draftBusy || _confirming) return false;
-    if (listEquals(draftValues, _savedValues) &&
-        listEquals(draftAttachments, _savedAttachments)) {
-      return true;
-    }
+    if (!hasDraftChanges) return true;
     final keepDraft = keepDraftOnExit;
     _confirming = true;
     try {
