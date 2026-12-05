@@ -262,11 +262,21 @@ class MainScreenState extends State<MainScreen> {
       case '/products/new':
         return ProductFormScreen(
           key: _formKey,
+          allowVariants: RoleAccess.canOpen(
+            role,
+            '/products/variants/new',
+            user?.permissions,
+          ),
           onClose: () => _openRoute('/products', null),
         );
       case '/products/edit':
         return ProductFormScreen(
           key: _formKey,
+          allowVariants: RoleAccess.canOpen(
+            role,
+            '/products/variants/new',
+            user?.permissions,
+          ),
           product: _currentArgs,
           onClose: () => _openRoute('/products', null),
         );

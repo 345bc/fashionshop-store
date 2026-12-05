@@ -10,6 +10,7 @@ import 'package:zella_admin_flutter/features/suppliers/data/models/supplier_resp
 import 'package:zella_admin_flutter/features/suppliers/presentation/providers/suppliers_provider.dart';
 import 'package:zella_admin_flutter/features/sizeguides/data/models/size_guide_response_model.dart';
 import 'package:zella_admin_flutter/features/sizeguides/presentation/providers/size_guides_provider.dart';
+import 'package:zella_admin_flutter/features/products/presentation/providers/product_variants_provider.dart';
 import 'package:zella_admin_flutter/features/products/presentation/providers/products_provider.dart';
 import 'package:zella_admin_flutter/features/products/data/models/product_response_model.dart';
 import 'package:zella_admin_flutter/features/products/presentation/screens/product_form_screen.dart';
@@ -100,11 +101,39 @@ class DeleteProducts extends ProductsProvider {
   }
 }
 
+class _FormVariants extends ProductVariantsProvider {
+  final created = <Map<String, dynamic>>[];
+
+  @override
+  Future<
+    ({List<Map<String, dynamic>> sizes, List<Map<String, dynamic>> colors})
+  >
+  loadOptions() async => (
+    sizes: [
+      {'id': 1, 'name': 'S'},
+      {'id': 2, 'name': 'M'},
+    ],
+    colors: [
+      {'id': 10, 'name': 'Đen'},
+    ],
+  );
+
+  @override
+  Future<Map<String, dynamic>> createItem(
+    Map<String, dynamic> data, {
+    bool refresh = true,
+  }) async {
+    created.add(data);
+    return {'id': created.length};
+  }
+}
+
 Future<void> openForm(
   WidgetTester tester,
   Widget dialog,
   FormProducts products, {
   double width = 1200,
+  ProductVariantsProvider? variants,
 }) async {
   tester.view.physicalSize = Size(width, 1200);
   tester.view.devicePixelRatio = 1;
@@ -121,6 +150,10 @@ Future<void> openForm(
         ),
         ChangeNotifierProvider<SizeGuidesProvider>(create: (_) => FormGuides()),
         ChangeNotifierProvider<ProductsProvider>.value(value: products),
+        if (variants != null)
+          ChangeNotifierProvider<ProductVariantsProvider>.value(
+            value: variants,
+          ),
       ],
       child: MaterialApp(
         home: Builder(
@@ -162,6 +195,73 @@ void main() {
     expect(products.creates, 0);
     expect(products.updates, 0);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('create saves multiple inline variants in the product form', (
+    tester,
+  ) async {
+    final products = FormProducts();
+    final variants = _FormVariants();
+    addTearDown(variants.dispose);
+    await openForm(
+      tester,
+      const ProductFormScreen(allowVariants: true),
+      products,
+      variants: variants,
+    );
+
+    await tester.enterText(
+      find.widgetWithText(TextFormField, 'Nhập tên sản phẩm'),
+      'Áo thử',
+    );
+    for (final (hint, option) in [
+      ('Chọn danh mục', 'Áo'),
+      ('Chọn nhà cung cấp', 'Nhà cung cấp'),
+      ('Chọn bảng kích thước', 'Bảng size'),
+    ]) {
+      final field = find.widgetWithText(InkWell, hint);
+      await tester.ensureVisible(field);
+      await tester.tap(field);
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(ListTile, option));
+      await tester.pumpAndSettle();
+    }
+    final basePrice = find.widgetWithText(TextFormField, '0');
+    await tester.ensureVisible(basePrice);
+    await tester.enterText(basePrice, '100000');
+
+    final toggle = find.widgetWithText(SwitchListTile, 'Thêm biến thể');
+    await tester.ensureVisible(toggle);
+    await tester.tap(toggle);
+    await tester.pumpAndSettle();
+    for (final (hint, options) in [
+      ('Chọn kích cỡ', ['S', 'M']),
+      ('Chọn màu sắc', ['Đen']),
+    ]) {
+      final picker = find.widgetWithText(InkWell, hint);
+      await tester.ensureVisible(picker);
+      await tester.tap(picker);
+      await tester.pumpAndSettle();
+      for (final option in options) {
+        await tester.tap(find.widgetWithText(ListTile, option));
+        await tester.pump();
+      }
+      await tester.tap(find.text('Xong'));
+      await tester.pumpAndSettle();
+    }
+    final variantPrice = find.widgetWithText(TextFormField, 'Nhập giá bán');
+    await tester.ensureVisible(variantPrice);
+    await tester.enterText(variantPrice, '120000');
+    final submit = find.text('Đăng sản phẩm');
+    await tester.ensureVisible(submit);
+    await tester.tap(submit);
+    await tester.pumpAndSettle();
+
+    expect(products.creates, 1);
+    expect(variants.created.map((v) => v['productId']), [10, 10]);
+    expect(variants.created.map((v) => v['sizeId']), unorderedEquals([1, 2]));
+    expect(tester.takeException(), isNull);
+    await tester.pumpAndSettle(const Duration(seconds: 5));
   });
 
   testWidgets('edit prefills shared form and updates the existing product', (
