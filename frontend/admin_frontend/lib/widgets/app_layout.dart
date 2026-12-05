@@ -77,6 +77,9 @@ class _AppLayoutState extends State<AppLayout> {
 
   bool _isActive(NavItem item) =>
       widget.currentRoute == item.route ||
+      (item.route == '/users' &&
+          (widget.currentRoute == '/roles' ||
+              widget.currentRoute.startsWith('/roles/'))) ||
       (item.route == '/orders' && widget.currentRoute == '/orders/detail') ||
       (item.route == '/products' &&
           (widget.currentRoute.startsWith('/products/') ||

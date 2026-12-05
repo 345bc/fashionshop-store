@@ -20,7 +20,8 @@ typedef _Options = ({
 });
 
 class VariantFormScreen extends StatefulWidget {
-  final int productId;
+  final int? productId;
+  final bool embedded;
   final Map<String, dynamic>? variant;
   final VoidCallback onClose;
 
@@ -28,18 +29,20 @@ class VariantFormScreen extends StatefulWidget {
     super.key,
     required this.productId,
     this.variant,
+    this.embedded = false,
     required this.onClose,
   });
 
   @override
-  State<VariantFormScreen> createState() => _VariantFormScreenState();
+  State<VariantFormScreen> createState() => VariantFormScreenState();
 }
 
-class _VariantFormScreenState extends State<VariantFormScreen>
+class VariantFormScreenState extends State<VariantFormScreen>
     with FormDraftGuard<VariantFormScreen> {
   final _formKey = GlobalKey<FormState>();
   late final TextEditingController _price;
   late Future<_Options> _options;
+  _Options? _loadedOptions;
   int? _sizeId;
   int? _colorId;
   final _sizeIds = <int>{};
@@ -118,13 +121,20 @@ class _VariantFormScreenState extends State<VariantFormScreen>
 
   Future<_Options> _loadOptions() async {
     final provider = context.read<ProductVariantsProvider>();
+    final productId = widget.productId;
     final (options, existing) = await (
       provider.loadOptions(),
-      widget.variant == null
-          ? provider.loadExistingCombinations(widget.productId)
+      widget.variant == null && productId != null
+          ? provider.loadExistingCombinations(productId)
           : Future.value(<_Combination>{}),
     ).wait;
-    return (sizes: options.sizes, colors: options.colors, existing: existing);
+    final loaded = (
+      sizes: options.sizes,
+      colors: options.colors,
+      existing: existing,
+    );
+    _loadedOptions = loaded;
+    return loaded;
   }
 
   Future<void> _loadImages(int variantId) async {
@@ -275,8 +285,12 @@ class _VariantFormScreenState extends State<VariantFormScreen>
     super.dispose();
   }
 
-  Map<String, dynamic> _variantData(_Combination combination, double price) => {
-    'productId': widget.productId,
+  Map<String, dynamic> _variantData(
+    int productId,
+    _Combination combination,
+    double price,
+  ) => {
+    'productId': productId,
     'sizeId': combination.sizeId,
     'colorId': combination.colorId,
     'price': price,
@@ -286,28 +300,67 @@ class _VariantFormScreenState extends State<VariantFormScreen>
     'isActive': _isActive,
   };
 
-  Future<void> _submit(
+  List<_Combination> _newCombinations(_Options options) => [
+    for (final size in _sizeIds)
+      for (final color in _colorIds)
+        if (!options.existing.contains((sizeId: size, colorId: color)))
+          (sizeId: size, colorId: color),
+  ];
+
+  bool validateEmbedded() {
+    if (_batch != null) return true;
+    final options = _loadedOptions;
+    if (options != null &&
+        _formKey.currentState?.validate() == true &&
+        _newCombinations(options).isNotEmpty) {
+      return true;
+    }
+    ZellaToast.show(
+      context,
+      message: options == null
+          ? 'Chưa tải được danh mục biến thể.'
+          : 'Kiểm tra kích cỡ, màu sắc và giá để thêm biến thể mới.',
+      type: ToastType.warning,
+    );
+    return false;
+  }
+
+  Future<bool> saveEmbedded(int productId) {
+    final options = _loadedOptions!;
+    return _submit(
+      _newCombinations(options),
+      _optionNames(options.sizes),
+      _optionNames(options.colors),
+      productId: productId,
+    );
+  }
+
+  Future<bool> _submit(
     List<_Combination> combinations,
     Map<int, String> sizeNames,
-    Map<int, String> colorNames,
-  ) async {
-    if (_saving) return;
+    Map<int, String> colorNames, {
+    int? productId,
+  }) async {
+    final idForProduct = productId ?? widget.productId!;
+    if (_saving) return false;
     if (_imagesLoading || _imagesError != null) {
       ZellaToast.show(
         context,
         message: 'Chưa tải được ảnh biến thể. Vui lòng thử lại.',
         type: ToastType.warning,
       );
-      return;
+      return false;
     }
-    if (_batch == null && _formKey.currentState?.validate() != true) return;
+    if (_batch == null && _formKey.currentState?.validate() != true) {
+      return false;
+    }
     if (widget.variant == null && combinations.isEmpty && _batch == null) {
       ZellaToast.show(
         context,
         message: 'Các tổ hợp đã chọn đều có biến thể.',
         type: ToastType.warning,
       );
-      return;
+      return false;
     }
     FocusScope.of(context).unfocus();
     setState(() => _saving = true);
@@ -318,6 +371,7 @@ class _VariantFormScreenState extends State<VariantFormScreen>
         final id = (variant['id'] as num).toInt();
         final combination = (sizeId: _sizeId!, colorId: _colorId!);
         final data = _variantData(
+          idForProduct,
           combination,
           double.parse(_price.text.trim()),
         );
@@ -334,6 +388,7 @@ class _VariantFormScreenState extends State<VariantFormScreen>
               label:
                   '${sizeNames[combination.sizeId]} · ${colorNames[combination.colorId]}',
               data: _variantData(
+                idForProduct,
                 combination,
                 double.tryParse(
                       combinations.length > 1
@@ -347,17 +402,20 @@ class _VariantFormScreenState extends State<VariantFormScreen>
                   _VariantImages(),
             ),
         ];
-        if (!await _saveBatch(provider, _batch!)) return;
+        if (!await _saveBatch(provider, _batch!)) return false;
       }
-      if (!mounted) return;
-      ZellaToast.show(
-        context,
-        message: variant != null
-            ? 'Cập nhật biến thể thành công'
-            : 'Đã thêm ${_batch!.length} biến thể',
-        type: ToastType.success,
-      );
-      widget.onClose();
+      if (!mounted) return false;
+      if (!widget.embedded) {
+        ZellaToast.show(
+          context,
+          message: variant != null
+              ? 'Cập nhật biến thể thành công'
+              : 'Đã thêm ${_batch!.length} biến thể',
+          type: ToastType.success,
+        );
+        widget.onClose();
+      }
+      return true;
     } catch (error) {
       if (mounted) {
         ZellaToast.show(
@@ -366,6 +424,7 @@ class _VariantFormScreenState extends State<VariantFormScreen>
           type: ToastType.error,
         );
       }
+      return false;
     } finally {
       if (mounted) setState(() => _saving = false);
     }
@@ -433,37 +492,35 @@ class _VariantFormScreenState extends State<VariantFormScreen>
   @override
   Widget build(BuildContext context) {
     final isEditing = widget.variant != null;
-    return Scaffold(
-      backgroundColor: const Color(0xFFF8F9FC),
-      body: Theme(
-        data: Theme.of(context).copyWith(
-          inputDecorationTheme: InputDecorationTheme(
-            filled: true,
-            fillColor: Colors.white,
-            hintStyle: const TextStyle(color: AppTheme.textMuted, fontSize: 13),
-            contentPadding: const EdgeInsets.symmetric(
-              horizontal: 16,
-              vertical: 15,
-            ),
-            border: OutlineInputBorder(borderRadius: BorderRadius.circular(9)),
-            enabledBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(9),
-              borderSide: const BorderSide(color: Color(0xFFD0D5DD)),
-            ),
-            focusedBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(9),
-              borderSide: const BorderSide(color: Color(0xFF5364FF)),
-            ),
+    final content = Theme(
+      data: Theme.of(context).copyWith(
+        inputDecorationTheme: InputDecorationTheme(
+          filled: true,
+          fillColor: Colors.white,
+          hintStyle: const TextStyle(color: AppTheme.textMuted, fontSize: 13),
+          contentPadding: const EdgeInsets.symmetric(
+            horizontal: 16,
+            vertical: 15,
+          ),
+          border: OutlineInputBorder(borderRadius: BorderRadius.circular(9)),
+          enabledBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(9),
+            borderSide: const BorderSide(color: Color(0xFFD0D5DD)),
+          ),
+          focusedBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(9),
+            borderSide: const BorderSide(color: Color(0xFF5364FF)),
           ),
         ),
-        child: AbsorbPointer(
-          absorbing: _saving,
-          child: LayoutBuilder(
-            builder: (context, box) => SingleChildScrollView(
-              padding: EdgeInsets.all(box.maxWidth < 700 ? 16 : 28),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
+      ),
+      child: AbsorbPointer(
+        absorbing: _saving,
+        child: LayoutBuilder(
+          builder: (context, box) {
+            final fields = Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (!widget.embedded) ...[
                   Row(
                     children: [
                       IconButton(
@@ -484,352 +541,331 @@ class _VariantFormScreenState extends State<VariantFormScreen>
                     ],
                   ),
                   const SizedBox(height: 24),
-                  FutureBuilder(
-                    future: _options,
-                    builder: (context, snapshot) {
-                      if (!snapshot.hasData) {
-                        return Center(
-                          child: snapshot.hasError
-                              ? Column(
-                                  children: [
-                                    Text(
-                                      'Không tải được dữ liệu biến thể: ${snapshot.error}',
-                                    ),
-                                    TextButton(
-                                      onPressed: () => setState(
-                                        () => _options = _loadOptions(),
-                                      ),
-                                      child: const Text('Thử lại'),
-                                    ),
-                                  ],
-                                )
-                              : const CircularProgressIndicator(),
-                        );
-                      }
-                      final options = snapshot.data!;
-                      final sizeNames = _optionNames(options.sizes);
-                      final colorNames = _optionNames(options.colors);
-                      final combinations = [
-                        for (final size in _sizeIds)
-                          for (final color in _colorIds)
-                            if (!options.existing.contains((
-                              sizeId: size,
-                              colorId: color,
-                            )))
-                              (sizeId: size, colorId: color),
-                      ];
-                      final skipped =
-                          _sizeIds.length * _colorIds.length -
-                          combinations.length;
-                      final draft = _selectedImages;
-                      return Form(
-                        key: _formKey,
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            _section(
-                              'Thông tin biến thể',
-                              Column(
-                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                ],
+                FutureBuilder(
+                  future: _options,
+                  builder: (context, snapshot) {
+                    if (!snapshot.hasData) {
+                      return Center(
+                        child: snapshot.hasError
+                            ? Column(
                                 children: [
-                                  _columns([
-                                    _field(
-                                      'Kích cỡ *',
-                                      isEditing
-                                          ? _singleChoice(
-                                              sizeNames,
-                                              _sizeId,
-                                              'kích cỡ',
-                                              (value) => setState(
-                                                () => _sizeId = value,
-                                              ),
-                                            )
-                                          : _choices(
-                                              sizeNames,
-                                              _sizeIds,
-                                              'kích cỡ',
-                                            ),
-                                    ),
-                                    _field(
-                                      'Màu sắc *',
-                                      _colorChoice(options.colors, isEditing),
-                                    ),
-                                  ]),
-                                  const SizedBox(height: 20),
-                                  _field(
-                                    isEditing ? 'Giá bán *' : 'Giá bán chung *',
-                                    TextFormField(
-                                      controller: _price,
-                                      keyboardType:
-                                          const TextInputType.numberWithOptions(
-                                            decimal: true,
-                                          ),
-                                      decoration: const InputDecoration(
-                                        hintText: 'Nhập giá bán',
-                                        suffixText: 'VND',
-                                      ),
-                                      validator: (value) => _moneyValidator(
-                                        value,
-                                        positive: true,
-                                      ),
-                                    ),
+                                  Text(
+                                    'Không tải được dữ liệu biến thể: ${snapshot.error}',
                                   ),
-                                  const SizedBox(height: 16),
-                                  SwitchListTile(
-                                    contentPadding: EdgeInsets.zero,
-                                    title: const Text('Đang bán'),
-                                    value: _isActive,
-                                    onChanged: (value) =>
-                                        setState(() => _isActive = value),
+                                  TextButton(
+                                    onPressed: () => setState(
+                                      () => _options = _loadOptions(),
+                                    ),
+                                    child: const Text('Thử lại'),
                                   ),
-                                  if (!isEditing && skipped > 0)
-                                    Text(
-                                      'Bỏ qua $skipped tổ hợp đã có biến thể.',
-                                    ),
-                                  if (combinations.length > 1) ...[
-                                    const SizedBox(height: 16),
-                                    _variantPrices(
-                                      combinations,
-                                      sizeNames,
-                                      colorNames,
-                                    ),
-                                  ],
                                 ],
-                              ),
-                            ),
-                            const SizedBox(height: 24),
-                            _section(
-                              'Ảnh biến thể',
-                              Column(
-                                crossAxisAlignment: CrossAxisAlignment.stretch,
-                                children: [
-                                  if (!isEditing && _colorIds.isNotEmpty) ...[
-                                    Wrap(
-                                      spacing: 8,
-                                      runSpacing: 8,
-                                      children: [
-                                        for (final id in _colorIds)
-                                          _imageChoice(
-                                            id,
-                                            colorNames[id]!,
-                                            _colorImages[id],
+                              )
+                            : const CircularProgressIndicator(),
+                      );
+                    }
+                    final options = snapshot.data!;
+                    final sizeNames = _optionNames(options.sizes);
+                    final colorNames = _optionNames(options.colors);
+                    final combinations = _newCombinations(options);
+                    final skipped =
+                        _sizeIds.length * _colorIds.length -
+                        combinations.length;
+                    final draft = _selectedImages;
+                    return Form(
+                      key: _formKey,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          _section(
+                            'Thông tin biến thể',
+                            Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                _columns([
+                                  _field(
+                                    'Kích cỡ *',
+                                    isEditing
+                                        ? _singleChoice(
+                                            sizeNames,
+                                            _sizeId,
+                                            'kích cỡ',
+                                            (value) =>
+                                                setState(() => _sizeId = value),
+                                          )
+                                        : _choices(
+                                            sizeNames,
+                                            _sizeIds,
+                                            'kích cỡ',
                                           ),
-                                      ],
+                                  ),
+                                  _field(
+                                    'Màu sắc *',
+                                    _colorChoice(options.colors, isEditing),
+                                  ),
+                                ]),
+                                const SizedBox(height: 20),
+                                _field(
+                                  isEditing ? 'Giá bán *' : 'Giá bán chung *',
+                                  TextFormField(
+                                    controller: _price,
+                                    keyboardType:
+                                        const TextInputType.numberWithOptions(
+                                          decimal: true,
+                                        ),
+                                    decoration: const InputDecoration(
+                                      hintText: 'Nhập giá bán',
+                                      suffixText: 'VND',
                                     ),
-                                    const SizedBox(height: 12),
-                                  ],
-                                  if (draft == null)
-                                    const Text('Chọn màu sắc để thêm ảnh.')
-                                  else if (_imagesLoading)
-                                    const Center(
-                                      child: CircularProgressIndicator(),
-                                    )
-                                  else if (_imagesError != null)
-                                    Column(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.start,
-                                      children: [
-                                        Text(
-                                          'Không tải được ảnh: $_imagesError',
+                                    validator: (value) =>
+                                        _moneyValidator(value, positive: true),
+                                  ),
+                                ),
+                                const SizedBox(height: 16),
+                                SwitchListTile(
+                                  contentPadding: EdgeInsets.zero,
+                                  title: const Text('Đang bán'),
+                                  value: _isActive,
+                                  onChanged: (value) =>
+                                      setState(() => _isActive = value),
+                                ),
+                                if (!isEditing && skipped > 0)
+                                  Text(
+                                    'Bỏ qua $skipped tổ hợp đã có biến thể.',
+                                  ),
+                                if (combinations.length > 1) ...[
+                                  const SizedBox(height: 16),
+                                  _variantPrices(
+                                    combinations,
+                                    sizeNames,
+                                    colorNames,
+                                  ),
+                                ],
+                              ],
+                            ),
+                          ),
+                          const SizedBox(height: 24),
+                          _section(
+                            'Ảnh biến thể',
+                            Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                if (!isEditing && _colorIds.isNotEmpty) ...[
+                                  Wrap(
+                                    spacing: 8,
+                                    runSpacing: 8,
+                                    children: [
+                                      for (final id in _colorIds)
+                                        _imageChoice(
+                                          id,
+                                          colorNames[id]!,
+                                          _colorImages[id],
                                         ),
-                                        TextButton(
-                                          onPressed: () => _loadImages(
-                                            (widget.variant!['id'] as num)
-                                                .toInt(),
-                                          ),
-                                          child: const Text('Thử lại'),
+                                    ],
+                                  ),
+                                  const SizedBox(height: 12),
+                                ],
+                                if (draft == null)
+                                  const Text('Chọn màu sắc để thêm ảnh.')
+                                else if (_imagesLoading)
+                                  const Center(
+                                    child: CircularProgressIndicator(),
+                                  )
+                                else if (_imagesError != null)
+                                  Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Text('Không tải được ảnh: $_imagesError'),
+                                      TextButton(
+                                        onPressed: () => _loadImages(
+                                          (widget.variant!['id'] as num)
+                                              .toInt(),
                                         ),
-                                      ],
-                                    )
-                                  else ...[
-                                    if (draft.images.isEmpty)
-                                      Material(
-                                        color: AppTheme.surface,
-                                        shape: RoundedRectangleBorder(
-                                          borderRadius: BorderRadius.circular(
-                                            12,
-                                          ),
-                                          side: const BorderSide(
-                                            color: AppTheme.border,
-                                          ),
+                                        child: const Text('Thử lại'),
+                                      ),
+                                    ],
+                                  )
+                                else ...[
+                                  if (draft.images.isEmpty)
+                                    Material(
+                                      color: AppTheme.surface,
+                                      shape: RoundedRectangleBorder(
+                                        borderRadius: BorderRadius.circular(12),
+                                        side: const BorderSide(
+                                          color: AppTheme.border,
                                         ),
-                                        clipBehavior: Clip.antiAlias,
-                                        child: InkWell(
-                                          onTap: _saving ? null : _pickImages,
-                                          child: const Padding(
-                                            padding: EdgeInsets.symmetric(
-                                              vertical: 24,
-                                              horizontal: 16,
-                                            ),
-                                            child: Column(
-                                              children: [
-                                                Icon(
-                                                  Symbols.add_photo_alternate,
-                                                  size: 28,
+                                      ),
+                                      clipBehavior: Clip.antiAlias,
+                                      child: InkWell(
+                                        onTap: _saving ? null : _pickImages,
+                                        child: const Padding(
+                                          padding: EdgeInsets.symmetric(
+                                            vertical: 24,
+                                            horizontal: 16,
+                                          ),
+                                          child: Column(
+                                            children: [
+                                              Icon(
+                                                Symbols.add_photo_alternate,
+                                                size: 28,
+                                                color: AppTheme.textSecondary,
+                                              ),
+                                              SizedBox(height: 10),
+                                              Text(
+                                                'Chọn ảnh từ máy',
+                                                style: TextStyle(
+                                                  fontWeight: FontWeight.w600,
+                                                ),
+                                              ),
+                                              SizedBox(height: 4),
+                                              Text(
+                                                'JPG, PNG, GIF, WebP · Tối đa 10 MB/ảnh',
+                                                style: TextStyle(
+                                                  fontSize: 12,
                                                   color: AppTheme.textSecondary,
                                                 ),
-                                                SizedBox(height: 10),
-                                                Text(
-                                                  'Chọn ảnh từ máy',
-                                                  style: TextStyle(
-                                                    fontWeight: FontWeight.w600,
-                                                  ),
-                                                ),
-                                                SizedBox(height: 4),
-                                                Text(
-                                                  'JPG, PNG, GIF, WebP · Tối đa 10 MB/ảnh',
-                                                  style: TextStyle(
-                                                    fontSize: 12,
-                                                    color:
-                                                        AppTheme.textSecondary,
-                                                  ),
-                                                ),
-                                              ],
-                                            ),
+                                              ),
+                                            ],
                                           ),
                                         ),
                                       ),
-                                    Wrap(
-                                      spacing: 12,
-                                      runSpacing: 12,
-                                      children: [
-                                        for (final image in draft.images)
-                                          Container(
-                                            width: 150,
-                                            padding: const EdgeInsets.all(8),
-                                            decoration: BoxDecoration(
+                                    ),
+                                  Wrap(
+                                    spacing: 12,
+                                    runSpacing: 12,
+                                    children: [
+                                      for (final image in draft.images)
+                                        Container(
+                                          width: 150,
+                                          padding: const EdgeInsets.all(8),
+                                          decoration: BoxDecoration(
+                                            color:
+                                                identical(draft.primary, image)
+                                                ? AppTheme.surface
+                                                : Colors.white,
+                                            border: Border.all(
                                               color:
                                                   identical(
                                                     draft.primary,
                                                     image,
                                                   )
-                                                  ? AppTheme.surface
-                                                  : Colors.white,
-                                              border: Border.all(
-                                                color:
-                                                    identical(
-                                                      draft.primary,
-                                                      image,
-                                                    )
-                                                    ? AppTheme.primary
-                                                    : AppTheme.borderLight,
-                                              ),
-                                              borderRadius:
-                                                  BorderRadius.circular(10),
+                                                  ? AppTheme.primary
+                                                  : AppTheme.borderLight,
                                             ),
-                                            child: Column(
-                                              children: [
-                                                Stack(
-                                                  children: [
-                                                    ClipRRect(
-                                                      borderRadius:
-                                                          BorderRadius.circular(
-                                                            8,
-                                                          ),
-                                                      child: image.file != null
-                                                          ? Image.memory(
-                                                              image
-                                                                  .file!
-                                                                  .bytes!,
-                                                              width: 132,
-                                                              height: 110,
-                                                              fit: BoxFit.cover,
-                                                            )
-                                                          : Image.network(
-                                                              _imageUrl(
-                                                                image.imageUrl!,
-                                                              ),
-                                                              width: 132,
-                                                              height: 110,
-                                                              fit: BoxFit.cover,
-                                                              errorBuilder:
-                                                                  (
-                                                                    _,
-                                                                    _,
-                                                                    _,
-                                                                  ) => const SizedBox(
-                                                                    width: 132,
-                                                                    height: 110,
-                                                                    child: Icon(
-                                                                      Icons
-                                                                          .broken_image_outlined,
-                                                                    ),
-                                                                  ),
+                                            borderRadius: BorderRadius.circular(
+                                              10,
+                                            ),
+                                          ),
+                                          child: Column(
+                                            children: [
+                                              Stack(
+                                                children: [
+                                                  ClipRRect(
+                                                    borderRadius:
+                                                        BorderRadius.circular(
+                                                          8,
+                                                        ),
+                                                    child: image.file != null
+                                                        ? Image.memory(
+                                                            image.file!.bytes!,
+                                                            width: 132,
+                                                            height: 110,
+                                                            fit: BoxFit.cover,
+                                                          )
+                                                        : Image.network(
+                                                            _imageUrl(
+                                                              image.imageUrl!,
                                                             ),
-                                                    ),
-                                                    Positioned(
-                                                      top: 0,
-                                                      right: 0,
-                                                      child: IconButton.filledTonal(
-                                                        tooltip: 'Xóa ảnh',
-                                                        onPressed: _saving
-                                                            ? null
-                                                            : () =>
-                                                                  _removeImage(
-                                                                    image,
+                                                            width: 132,
+                                                            height: 110,
+                                                            fit: BoxFit.cover,
+                                                            errorBuilder:
+                                                                (
+                                                                  _,
+                                                                  _,
+                                                                  _,
+                                                                ) => const SizedBox(
+                                                                  width: 132,
+                                                                  height: 110,
+                                                                  child: Icon(
+                                                                    Icons
+                                                                        .broken_image_outlined,
                                                                   ),
-                                                        icon: const Icon(
-                                                          Symbols.close,
-                                                          size: 18,
+                                                                ),
+                                                          ),
+                                                  ),
+                                                  Positioned(
+                                                    top: 0,
+                                                    right: 0,
+                                                    child:
+                                                        IconButton.filledTonal(
+                                                          tooltip: 'Xóa ảnh',
+                                                          onPressed: _saving
+                                                              ? null
+                                                              : () =>
+                                                                    _removeImage(
+                                                                      image,
+                                                                    ),
+                                                          icon: const Icon(
+                                                            Symbols.close,
+                                                            size: 18,
+                                                          ),
                                                         ),
+                                                  ),
+                                                ],
+                                              ),
+                                              TextButton.icon(
+                                                onPressed: _saving
+                                                    ? null
+                                                    : () => setState(
+                                                        () => draft.primary =
+                                                            image,
                                                       ),
-                                                    ),
-                                                  ],
+                                                icon: Icon(
+                                                  identical(
+                                                        draft.primary,
+                                                        image,
+                                                      )
+                                                      ? Symbols.check_circle
+                                                      : Symbols
+                                                            .radio_button_unchecked,
+                                                  size: 18,
                                                 ),
-                                                TextButton.icon(
-                                                  onPressed: _saving
-                                                      ? null
-                                                      : () => setState(
-                                                          () => draft.primary =
-                                                              image,
-                                                        ),
-                                                  icon: Icon(
-                                                    identical(
-                                                          draft.primary,
-                                                          image,
-                                                        )
-                                                        ? Symbols.check_circle
-                                                        : Symbols
-                                                              .radio_button_unchecked,
-                                                    size: 18,
-                                                  ),
-                                                  label: const Text(
-                                                    'Ảnh chính',
-                                                  ),
-                                                ),
-                                              ],
-                                            ),
+                                                label: const Text('Ảnh chính'),
+                                              ),
+                                            ],
                                           ),
-                                      ],
-                                    ),
-                                    if (draft.images.isNotEmpty) ...[
-                                      const SizedBox(height: 12),
-                                      Align(
-                                        alignment: Alignment.centerLeft,
-                                        child: OutlinedButton.icon(
-                                          onPressed: _saving
-                                              ? null
-                                              : _pickImages,
-                                          icon: const Icon(
-                                            Symbols.add_photo_alternate,
-                                          ),
-                                          label: const Text('Thêm ảnh'),
                                         ),
-                                      ),
                                     ],
+                                  ),
+                                  if (draft.images.isNotEmpty) ...[
+                                    const SizedBox(height: 12),
+                                    Align(
+                                      alignment: Alignment.centerLeft,
+                                      child: OutlinedButton.icon(
+                                        onPressed: _saving ? null : _pickImages,
+                                        icon: const Icon(
+                                          Symbols.add_photo_alternate,
+                                        ),
+                                        label: const Text('Thêm ảnh'),
+                                      ),
+                                    ),
                                   ],
                                 ],
-                              ),
+                              ],
                             ),
-                            const SizedBox(height: 24),
-                            if (_batch != null && !_saving)
-                              for (final item in _batch!.where(
-                                (item) => !item.complete,
-                              ))
-                                Text(
-                                  '${item.label}: ${item.error ?? 'Chưa lưu'}',
-                                  style: const TextStyle(color: AppTheme.error),
-                                ),
+                          ),
+                          const SizedBox(height: 24),
+                          if (_batch != null && !_saving)
+                            for (final item in _batch!.where(
+                              (item) => !item.complete,
+                            ))
+                              Text(
+                                '${item.label}: ${item.error ?? 'Chưa lưu'}',
+                                style: const TextStyle(color: AppTheme.error),
+                              ),
+                          if (!widget.embedded)
                             Wrap(
                               alignment: WrapAlignment.end,
                               spacing: 12,
@@ -881,18 +917,25 @@ class _VariantFormScreenState extends State<VariantFormScreen>
                                 ),
                               ],
                             ),
-                          ],
-                        ),
-                      );
-                    },
-                  ),
-                ],
-              ),
-            ),
-          ),
+                        ],
+                      ),
+                    );
+                  },
+                ),
+              ],
+            );
+            if (widget.embedded) return fields;
+            return SingleChildScrollView(
+              padding: EdgeInsets.all(box.maxWidth < 700 ? 16 : 28),
+              child: fields,
+            );
+          },
         ),
       ),
     );
+    return widget.embedded
+        ? content
+        : Scaffold(backgroundColor: const Color(0xFFF8F9FC), body: content);
   }
 
   Map<int, String> _optionNames(

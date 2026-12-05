@@ -68,20 +68,15 @@ public class CartService {
         for (var line : quantities.entrySet()) {
             ProductVariant v = byId.get(line.getKey());
             if (v == null) {
-                items.add(new CartResponse.Item(line.getKey(), null, "Sản phẩm không còn tồn tại", null, null,
-                        null, null, null, line.getValue(), 0, BigDecimal.ZERO, BigDecimal.ZERO, false, "Biến thể đã bị xóa"));
+                items.add(new CartResponse.Item(line.getKey(), null, "Sản phẩm không còn tồn tại", null, null, null, null, null, line.getValue(), 0, BigDecimal.ZERO, BigDecimal.ZERO, false, "Biến thể đã bị xóa"));
                 continue;
             }
             String reason = unavailableReason(v, line.getValue());
             BigDecimal price = promotionPricing.price(v.getProduct(), v.getPrice(), offers);
             BigDecimal total = price.multiply(BigDecimal.valueOf(line.getValue()));
-            items.add(new CartResponse.Item(v.getId(), v.getProduct().getId(), v.getProduct().getName(), v.getProduct().getSlug(),
-                    v.getSku(), v.getColor().getName(), v.getSize().getName(),
-                    images.getOrDefault(v.getId(), productImages.get(v.getProduct().getId())), line.getValue(), available(v),
-                    price, total, reason == null, reason));
+            items.add(new CartResponse.Item(v.getId(), v.getProduct().getId(), v.getProduct().getName(), v.getProduct().getSlug(), v.getSku(), v.getColor().getName(), v.getSize().getName(), images.getOrDefault(v.getId(), productImages.get(v.getProduct().getId())), line.getValue(), available(v), price, total, reason == null, reason));
         }
-        return new CartResponse(items, quantities.values().stream().mapToInt(Integer::intValue).sum(),
-                items.stream().map(CartResponse.Item::lineTotal).reduce(BigDecimal.ZERO, BigDecimal::add));
+        return new CartResponse(items, quantities.values().stream().mapToInt(Integer::intValue).sum(), items.stream().map(CartResponse.Item::lineTotal).reduce(BigDecimal.ZERO, BigDecimal::add));
     }
 
     @Transactional
@@ -184,8 +179,7 @@ public class CartService {
 
     private void put(Cart cart, Long variantId, int quantity, boolean validateStock) {
         if (quantity < 1 || quantity > 999) throw error("INVALID_QUANTITY", "Số lượng phải từ 1 đến 999");
-        ProductVariant variant = variantRepository.findById(variantId)
-                .orElseThrow(() -> error("VARIANT_NOT_FOUND", "Không tìm thấy biến thể"));
+        ProductVariant variant = variantRepository.findById(variantId).orElseThrow(() -> error("VARIANT_NOT_FOUND", "Không tìm thấy biến thể"));
         String reason = unavailableReason(variant, quantity);
         if (validateStock && reason != null) throw error("VARIANT_UNAVAILABLE", reason);
         CartItem line = item(cart, variantId);

@@ -19,7 +19,7 @@ import '../../../../widgets/common/filter_dropdown.dart';
 import '../../data/models/user_response_model.dart';
 import '../providers/users_provider.dart';
 import '../dialogs/user_edit_dialog.dart';
-import '../dialogs/roles_dialog.dart';
+import '../../../../main.dart';
 
 class UsersScreen extends StatefulWidget {
   const UsersScreen({super.key});
@@ -60,10 +60,8 @@ class _UsersScreenState extends State<UsersScreen> {
                     secondaryAction: OutlinedButton.icon(
                       icon: const Icon(Symbols.security, size: 18),
                       label: const Text('Vai trò và quyền'),
-                      onPressed: () => showDialog<void>(
-                        context: context,
-                        builder: (_) => const RolesDialog(),
-                      ),
+                      onPressed: () =>
+                          MainScreen.of(context).navigate('/roles'),
                     ),
                     actionLabel: 'Tạo tài khoản',
                     actionIcon: Symbols.add,

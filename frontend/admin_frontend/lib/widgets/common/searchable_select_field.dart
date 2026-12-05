@@ -2,6 +2,21 @@ import 'package:flutter/material.dart';
 
 import '../../theme/app_theme.dart';
 
+Future<DropdownMenuItem<T>?> showSearchableOptions<T>(
+  BuildContext context, {
+  required List<DropdownMenuItem<T>> items,
+  required String title,
+  T? selectedValue,
+}) => showDialog<DropdownMenuItem<T>>(
+  context: context,
+  barrierColor: Colors.black.withValues(alpha: 0.24),
+  builder: (_) => _OptionsDialog<T>(
+    items: items,
+    selectedValue: selectedValue,
+    title: title,
+  ),
+);
+
 /// A compact picker with a fixed search bar and lazily built options.
 class SearchableSelectField<T> extends StatelessWidget {
   const SearchableSelectField({
@@ -36,19 +51,16 @@ class SearchableSelectField<T> extends StatelessWidget {
           onTap: !isEnabled
               ? null
               : () async {
-                  final choice = await showDialog<DropdownMenuItem<T>>(
-                    context: context,
-                    barrierColor: Colors.black.withValues(alpha: 0.24),
-                    builder: (_) => _OptionsDialog<T>(
-                      items: items,
-                      selectedValue: field.value,
-                      title:
-                          (decoration.labelText ??
-                                  decoration.hintText ??
-                                  'Chọn mục')
-                              .replaceAll('*', '')
-                              .trim(),
-                    ),
+                  final choice = await showSearchableOptions<T>(
+                    context,
+                    items: items,
+                    selectedValue: field.value,
+                    title:
+                        (decoration.labelText ??
+                                decoration.hintText ??
+                                'Chọn mục')
+                            .replaceAll('*', '')
+                            .trim(),
                   );
                   if (choice == null || !field.mounted) return;
                   field.didChange(choice.value);

@@ -13,6 +13,8 @@ import '../../../../widgets/common/filter_dropdown.dart';
 import '../../../../widgets/common/warehouse_table.dart';
 import '../../data/models/inventory_response_model.dart';
 import '../providers/inventory_provider.dart';
+import '../../../auth/presentation/provider/auth_provider.dart';
+import '../../../suppliers/presentation/providers/suppliers_provider.dart';
 import '../dialogs/inventory_adjustment_dialog.dart';
 
 class InventoryScreen extends StatefulWidget {
@@ -24,6 +26,7 @@ class InventoryScreen extends StatefulWidget {
 class _InventoryScreenState extends State<InventoryScreen> {
   late Future<({int lowStock, int outOfStock})> _alerts;
   late final Timer _alertTimer;
+  bool _loadingSuppliers = true;
 
   @override
   void initState() {
@@ -34,8 +37,24 @@ class _InventoryScreenState extends State<InventoryScreen> {
       (_) => _refreshAlerts(),
     );
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) context.read<InventoryProvider>().loadItems();
+      if (!mounted) return;
+      context.read<InventoryProvider>().loadItems();
+      final suppliers = context.read<SuppliersProvider?>();
+      if (suppliers != null && _canListSuppliers) _loadSuppliers(suppliers);
     });
+  }
+
+  bool get _canListSuppliers =>
+      context.read<AuthProvider?>()?.hasPermission(
+        'SUPPLIER_VIEW',
+        legacy: true,
+      ) ??
+      true;
+
+  Future<void> _loadSuppliers(SuppliersProvider suppliers) async {
+    setState(() => _loadingSuppliers = true);
+    await suppliers.loadOptions();
+    if (mounted) setState(() => _loadingSuppliers = false);
   }
 
   @override
@@ -107,31 +126,67 @@ class _InventoryScreenState extends State<InventoryScreen> {
             searchHint: 'Tìm theo tên sản phẩm, danh mục, kích cỡ hoặc màu sắc',
             initialSearchText: p.query,
             onSearchChanged: p.search,
-            filterWidget: FilterDropdown<String>(
-              label: 'Trạng thái',
-              searchHint: 'Tìm trạng thái',
-              value: p.status,
-              defaultValue: 'all',
-              options: const [
-                FilterOption(
-                  value: 'low',
-                  label: 'Sắp hết hàng',
-                  icon: Symbols.warning,
-                  iconColor: AppTheme.warning,
+            filterWidget: Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                FilterDropdown<String>(
+                  label: 'Trạng thái',
+                  searchHint: 'Tìm trạng thái',
+                  value: p.status,
+                  defaultValue: 'all',
+                  options: const [
+                    FilterOption(
+                      value: 'low',
+                      label: 'Sắp hết hàng',
+                      icon: Symbols.warning,
+                      iconColor: AppTheme.warning,
+                    ),
+                    FilterOption(
+                      value: 'available',
+                      label: 'Còn hàng',
+                      icon: Symbols.check_circle,
+                      iconColor: AppTheme.success,
+                    ),
+                    FilterOption(
+                      value: 'out',
+                      label: 'Hết hàng khả dụng',
+                      icon: Symbols.cancel,
+                    ),
+                  ],
+                  onChanged: (v) => p.filter(v),
                 ),
-                FilterOption(
-                  value: 'available',
-                  label: 'Còn hàng',
-                  icon: Symbols.check_circle,
-                  iconColor: AppTheme.success,
-                ),
-                FilterOption(
-                  value: 'out',
-                  label: 'Hết hàng khả dụng',
-                  icon: Symbols.cancel,
-                ),
+                if (_canListSuppliers)
+                  Consumer<SuppliersProvider?>(
+                    builder: (context, suppliers, _) {
+                      if (suppliers == null) return const SizedBox.shrink();
+                      if (_loadingSuppliers) {
+                        return const Text('Đang tải nhà cung cấp…');
+                      }
+                      if (suppliers.optionsError != null) {
+                        return TextButton(
+                          onPressed: () => _loadSuppliers(suppliers),
+                          child: const Text('Tải lại nhà cung cấp'),
+                        );
+                      }
+                      return FilterDropdown<int?>(
+                        label: 'Nhà cung cấp',
+                        searchHint: 'Tìm nhà cung cấp',
+                        value: p.supplierId,
+                        defaultValue: null,
+                        options: [
+                          for (final supplier in suppliers.options)
+                            FilterOption(
+                              value: supplier.id,
+                              label: supplier.name,
+                            ),
+                        ],
+                        onChanged: p.filterSupplier,
+                      );
+                    },
+                  ),
               ],
-              onChanged: (v) => p.filter(v),
             ),
           ),
           const SizedBox(height: 12),
